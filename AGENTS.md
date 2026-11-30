@@ -191,7 +191,7 @@ hdc install build/ohos/hap/entry-default-unsigned.hap
 ## Git 分支管理
 
 - 本 worktree 位于 `ohos` 分支（鸿蒙线），发布版本使用同名 Git tag（当前 `1.16.0-ohos`），用户按 tag 依赖主包；4.x/5.x 主线「每个版本一个同名分支、不使用 tag」的规则不适用于本线。
-- 主线默认分支为 `flutter2_stable`；`alpha`、`dev`、`customMsg` 等为特性或历史分支，勿在其上做版本开发。
+- 长期分支为 `main`、`4.x`、`5.x`、`agora`、`ohos`，其余均为版本分支；主线默认分支为 `main`（原 `flutter2_stable`），`alpha`、`dev`、`customMsg` 等为特性或历史分支，勿在其上做版本开发。`agora` 为海外发布镜像线，由迁移脚本从 im 版本分支生成，与其他线之间禁止 git 合并。
 - **切换分支前先确认工作区干净**（`git status` 无未提交改动）；不干净则停止操作并告知用户，由用户决定如何处理
 - **创建 worktree 时，统一放在仓库根目录的 `.worktree/` 文件夹下**（如 `git worktree add .worktree/agora-1.4.0 agora-1.4.0`），不要放在仓库外部
 
