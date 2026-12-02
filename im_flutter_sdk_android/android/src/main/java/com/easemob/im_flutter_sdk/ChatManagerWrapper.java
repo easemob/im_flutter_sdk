@@ -177,8 +177,8 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
             else {
                 super.onMethodCall(call, result);
             }
-        } catch (JSONException ignored) {
-            super.onMethodCall(call, result);
+        } catch (JSONException e) {
+            onInvalidParam(result, call.method, e);
         }
     }
 

@@ -1019,7 +1019,7 @@ class ChatConversation {
   ///
   /// Removes local and server messages from the conversation by timestamp.
   ///
-  /// Param [beforeMs] The message ids.
+  /// Param [beforeMs] The UNIX timestamp in milliseconds. Messages with a timestamp earlier than this value are deleted.
   ///
   /// **Throws** A description of the exception. See [ChatError].
   /// ~end
@@ -1038,7 +1038,10 @@ class ChatConversation {
     required int beforeMs,
   }) async {
     try {
-      Map req = {"beforeTs": beforeMs};
+      // 5.1.0+1: the native wrappers resolve the conversation from convId/type,
+      // so the conversation fields must be part of the request.
+      Map req = _toJson();
+      req["beforeTs"] = beforeMs;
       Map result = await platform_interface.Client.instance.conversationManager
           .callNativeMethod(
         ChatMethodKeys.conversationDeleteServerMessageWithTime,

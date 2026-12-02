@@ -1,3 +1,7 @@
+## 5.1.0+1
+- The `Wrapper` fallback for unhandled methods now answers with `EMErrorOperationUnsupported` (111) instead of `FlutterMethodNotImplemented`.
+- `UserInfoManagerWrapper` now routes unknown methods to that fallback; previously such calls on the user info channel were never answered.
+
 ## 5.1.0
 - Upgraded both CocoaPods and SPM native dependencies to 5.1.0.
 - Added local conversation pagination and initialization mappings for `autoLoadConversations` and `enableChatroomConversation`.
