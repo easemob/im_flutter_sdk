@@ -1563,6 +1563,11 @@ class ChatImageMessageBody extends ChatFileMessageBody {
     data.putIfNotNull("thumbnailStatus", thumbnailStatus.index);
     data.putIfNotNull('isGif', isGif);
     data.putIfNotNull("bigImageLocalPath", bigImageLocalPath);
+    // 5.1.0+1: keep toJson symmetric with fromJson for the big image fields.
+    data.putIfNotNull("bigImageRemotePath", bigImageRemotePath);
+    if (bigImageDownloadStatus != null) {
+      data["bigImageDownloadStatus"] = bigImageDownloadStatus!.index;
+    }
     return data;
   }
 
@@ -2073,6 +2078,11 @@ class CombineMessageBody extends ChatMessageBody {
       summary: map["summary"],
       fileStatus: DownloadStatus
           .values[map["fileStatus"] ?? DownloadStatus.PENDING.index],
+      // 5.1.0+1: read back the fields that toJson writes and the native sides send.
+      messageList: map["messageList"] != null
+          ? List<String>.from(map["messageList"])
+          : null,
+      compatibleText: map["compatibleText"],
     );
     body._localPath = map["localPath"];
     body._remotePath = map["remotePath"];

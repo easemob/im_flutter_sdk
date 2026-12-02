@@ -2,7 +2,10 @@ package com.easemob.im_flutter_sdk;
 
 import android.content.Context;
 
+import com.hyphenate.EMError;
 import com.hyphenate.exceptions.HyphenateException;
+
+import org.json.JSONException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -67,8 +70,20 @@ public class Wrapper implements MethodChannel.MethodCallHandler {
     });
   }
 
+  // 5.1.0+1: reports a request whose arguments cannot be parsed as INVALID_PARAM,
+  // instead of falling through to notImplemented (which surfaced on the Dart
+  // side as a missing method) or never answering the call.
+  public void onInvalidParam(MethodChannel.Result result, String method, JSONException e) {
+    onError(result, new HyphenateException(EMError.INVALID_PARAM,
+        "Invalid parameters for " + method + ": " + e.getMessage()));
+  }
+
+  // 5.1.0+1: a method this platform does not implement answers with
+  // OPERATION_UNSUPPORTED (111). Every platform implementation follows this
+  // contract, so Dart receives a ChatError instead of MissingPluginException.
   @Override
   public void onMethodCall(MethodCall call, MethodChannel.Result result) {
-    result.notImplemented();
+    onError(result, new HyphenateException(EMError.OPERATION_UNSUPPORTED,
+        "The method " + call.method + " is not supported on Android"));
   }
 }

@@ -41,7 +41,7 @@ public class MessageWrapper extends Wrapper implements MethodChannel.MethodCallH
                 super.onMethodCall(call, result);
             }
         } catch (JSONException e) {
-            e.printStackTrace();
+            onInvalidParam(result, call.method, e);
         }
     }
 

@@ -103,8 +103,8 @@ public class ChatRoomManagerWrapper extends Wrapper implements MethodChannel.Met
             } else {
                 super.onMethodCall(call, result);
             }
-        } catch (JSONException ignored) {
-            super.onMethodCall(call, result);
+        } catch (JSONException e) {
+            onInvalidParam(result, call.method, e);
         }
     }
 

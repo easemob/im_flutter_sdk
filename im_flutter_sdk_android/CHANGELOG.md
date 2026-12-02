@@ -1,3 +1,7 @@
+## 5.1.0+1
+- The `Wrapper` fallback for unhandled methods now answers with `EMError.OPERATION_UNSUPPORTED` (111) instead of `notImplemented`.
+- Wrappers now answer a request whose arguments cannot be parsed (`JSONException`) with `EMError.INVALID_PARAM` (110) and the method name in the description, instead of falling through to `notImplemented`. `MessageWrapper` previously left such requests unanswered.
+
 ## 5.1.0
 
 - Upgraded the native dependency to 5.1.0.

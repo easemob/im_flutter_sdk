@@ -55,8 +55,13 @@
    
 }
 
+// 5.1.0+1: a method this platform does not implement answers with
+// EMErrorOperationUnsupported (111). Every platform implementation follows this
+// contract, so Dart receives a ChatError instead of MissingPluginException.
 - (void)handleMethodCall:(FlutterMethodCall*)call result:(FlutterResult)result {
-    result(FlutterMethodNotImplemented);
+    NSString *description = [NSString stringWithFormat:@"The method %@ is not supported on iOS", call.method];
+    EMError *error = [EMError errorWithDescription:description code:EMErrorOperationUnsupported];
+    [self wrapperCallBack:result channelName:call.method error:error object:nil];
 }
 
 
