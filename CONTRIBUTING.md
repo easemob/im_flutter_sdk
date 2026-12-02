@@ -240,13 +240,14 @@ scripts/gen-apidoc.sh en     # English version → output/apidoc-en/
 ## Version Numbers and CHANGELOG
 
 - The four sub-packages must keep identical version numbers; modifying only one of them is forbidden.
-- The CHANGELOG is bilingual: each version keeps a `## <version>` heading with a `### 中文` section and an `### English` section; new entries must be added in both languages. Public API names in entries must use the new naming (`Chat*`); legacy `EM*` names must not appear.
+- When to bump `major.minor.patch` versus the build number (`5.1.0+1`): see AGENTS.md "Version Number Rules".
+- The CHANGELOG keeps one `## <version>` entry per version; the 5.x line is English-only. Public API names in entries must use the new naming (`Chat*`); legacy `EM*` names must not appear.
 - When adding an API: the main package's CHANGELOG records the new API entry; the interface / android / ios CHANGELOGs record their respective actual changes.
 
 ## Branching and Release Process
 
 - Branch model and iron rules: see `AGENTS.md` "Git Branch Management (Iron Rules)". This section covers only release actions.
-- **Each release version corresponds to a branch with the same name** (e.g. `5.1.0`), which is the development vehicle; when publishing to pub.dev, place a same-named tag on the release commit (e.g. `5.1.0`, with a build number for re-publishes) to pin the exact published version. 3.x leftover tags are history only.
+- **Each release version corresponds to a branch with the same name** (e.g. `5.1.0`), which is the development vehicle; when publishing to pub.dev, place a same-named tag on the release commit (e.g. `5.1.0`; a wrapper-only fix release is tagged with its build number, e.g. `5.1.0+1`) to pin the exact published version. 3.x leftover tags are history only.
 - The default branch is `main` (renamed from `flutter2_stable`); `4.x` / `5.x` are long-term lines and `ohos` is the independent HarmonyOS line; `alpha`, `dev` etc. are feature or historical branches — no version development on them.
 - Version development flow:
   1. After confirming the working tree is clean, create a branch named after the target version **from the corresponding long-term line** (4.x versions from `4.x`, 5.x versions from `5.x`);

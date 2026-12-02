@@ -12,6 +12,15 @@
 
 - Corrected the `ChatOptions.enableChatroomConversation` documentation to match the native 5.2.0 semantics: it controls whether chat room conversations are included in the local conversation list; it does not control the creation or storage of chat room conversations, nor does it affect chat room message delivery.
 - Documented the multi-body behavior of `ChatManager.sendMessage`, `downloadAttachment`, `downloadThumbnail`, and `downloadBigImage`.
+## 5.1.0+1
+- Wrapper-only fix release: the iOS/Android native SDKs stay at 5.1.0.
+### Behavior Changes
+- Android and iOS: calling a method that the platform does not implement now fails with `ChatError` code 111 (operation unsupported) and the method name in the description, instead of throwing `MissingPluginException`. All methods currently exposed by the SDK are implemented on both platforms; apps can check `ChatError.code == 111` to detect an API that a platform does not support.
+### Bug Fixes
+- Fixed `ChatConversation.deleteLocalAndServerMessagesByTime` not sending the conversation ID and type that the native wrappers use to resolve the conversation. On Android the call failed with a missing-method error (`MissingPluginException`); on iOS the target conversation could not be resolved.
+- Fixed `CombineMessageBody.fromJson` dropping `messageList` and `compatibleText`, so a combined message lost them when it was passed back to the SDK (for example, when resending it).
+- Fixed `ChatImageMessageBody.toJson` omitting `bigImageRemotePath` and `bigImageDownloadStatus`, so a JSON round trip of an image message lost its big image information.
+- Android: a request whose arguments cannot be parsed now fails with `ChatError` code 110 (invalid parameter) and the method name in the description, instead of a missing-method error. Requests on `ChatMessage` methods (reactions, thread, pin info) previously never completed in this case.
 
 ## 5.1.0
 

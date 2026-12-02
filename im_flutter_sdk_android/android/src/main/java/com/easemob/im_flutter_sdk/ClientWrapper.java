@@ -166,8 +166,8 @@ public class ClientWrapper extends Wrapper implements MethodCallHandler {
                 super.onMethodCall(call, result);
             }
 
-        }catch (JSONException ignored) {
-            super.onMethodCall(call, result);
+        }catch (JSONException e) {
+            onInvalidParam(result, call.method, e);
         }
     }
 

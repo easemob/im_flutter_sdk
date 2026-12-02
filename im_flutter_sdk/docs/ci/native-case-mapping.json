@@ -20,6 +20,23 @@
       "testFile": "../workbench/integration_test/modules/client_cases.dart"
     },
     {
+      "id": "FL-APP-002",
+      "priority": "P1",
+      "origin": "flutter-only",
+      "sourceCases": [],
+      "flutterApis": [
+        "MethodChannel fallback (all native channels)"
+      ],
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "assertions": [
+        "An unimplemented method answers error 111 with the method name on every native channel"
+      ],
+      "testFile": "../workbench/integration_test/modules/client_cases.dart"
+    },
+    {
       "id": "FL-PRESENCE-001",
       "priority": "P0",
       "origin": "native-shared",

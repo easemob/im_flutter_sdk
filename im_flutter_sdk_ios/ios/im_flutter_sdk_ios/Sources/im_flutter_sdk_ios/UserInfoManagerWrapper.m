@@ -36,37 +36,41 @@
         [self updateOwnUserInfo:call.arguments channelName:call.method result:result];
     }
     
-    if ([call.method isEqualToString:ChatFetchUserInfoById]) {
+    else if ([call.method isEqualToString:ChatFetchUserInfoById]) {
         [self fetchUserInfoById:call.arguments
                     channelName:call.method
                          result:result];
     }
     
     // 4.22.0
-    if ([call.method isEqualToString:ChatSubscribeUsersInfo]) {
+    else if ([call.method isEqualToString:ChatSubscribeUsersInfo]) {
         [self subscribeUsersInfo:call.arguments
                      channelName:call.method
                           result:result];
     }
     
-    if ([call.method isEqualToString:ChatUnsubscribeUsersInfo]) {
+    else if ([call.method isEqualToString:ChatUnsubscribeUsersInfo]) {
         [self unsubscribeUsersInfo:call.arguments
                        channelName:call.method
                             result:result];
     }
     
-    if ([call.method isEqualToString:ChatFetchSubscribedUsers]) {
+    else if ([call.method isEqualToString:ChatFetchSubscribedUsers]) {
         [self fetchSubscribedUsers:call.arguments
                        channelName:call.method
                             result:result];
     }
     
-    if ([call.method isEqualToString:ChatGetLocalUserInfoByIds]) {
+    else if ([call.method isEqualToString:ChatGetLocalUserInfoByIds]) {
         [self getLocalUserInfoByIds:call.arguments
                         channelName:call.method
                              result:result];
     }
-    
+    // 5.1.0+1: unknown methods reach the shared fallback (111) instead of
+    // never answering.
+    else {
+        [super handleMethodCall:call result:result];
+    }
 }
 
 

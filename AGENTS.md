@@ -138,6 +138,8 @@ Also required:
 - Add version annotations near new code in the existing style (e.g. `// 4.15.2`, `#pragma mark 4.15.2`)
 - Update the CHANGELOG (see the next section)
 
+Unsupported-operation contract: when a platform's native SDK has no equivalent of an API, keep the Dart API and do not add the route on that platform. Every routing chain must end in the base `Wrapper` fallback, which answers with the native "operation unsupported" error code 111 (Android `EMError.OPERATION_UNSUPPORTED`, iOS `EMErrorOperationUnsupported`); never answer with `notImplemented` and never leave a call unanswered. The code is defined only on the native side — Dart passes it through in `ChatError.code` and declares no constant for it; state the unsupported platforms in the API's documentation comment instead. Requests whose arguments cannot be parsed are a different case and answer with 110 (invalid parameter).
+
 Pre-commit self-check:
 
 - [ ] Method-name constant values are identical across all three ends
@@ -155,6 +157,21 @@ Adding an event handler: define `Chat{Business}EventHandler` in `im_flutter_sdk/
 - The four sub-packages must keep identical version numbers; modifying only one of them is forbidden
 - The CHANGELOG keeps one entry per version (bilingual `### 中文` / `### English` sections, or English-only on the 5.x line); new entries must follow the established style
 - When adding an API: the main package's CHANGELOG records the new API entry; the interface / android / ios CHANGELOGs record their respective actual changes
+
+### Version Number Rules
+
+The `major.minor.patch` part of the Flutter SDK version always equals the native SDK version it ships with (Flutter `5.1.0` ↔ native `5.1.0`). Wrapper fixes are counted in a build number so that this mapping never drifts.
+
+| Release content | New version | Example |
+|---|---|---|
+| Adopts a new native SDK version (with or without wrapper changes) | Follow the native version; drop any build number | native 5.1.1: `5.1.0+2` → `5.1.1` |
+| Wrapper-only fix (Dart, interface, Android/iOS wrapper); native version unchanged | Keep `major.minor.patch`; add or increment the build number | `5.1.0` → `5.1.0+1` → `5.1.0+2` |
+
+- The build number is a plain integer (`+1`, `+2`, …). Do not add labels such as `+fix-1`: pub compares non-numeric build identifiers as strings, so `+fix-10` sorts before `+fix-2`.
+- Every version file takes the full version, including the build number: the four `pubspec.yaml` files and the iOS podspec `s.version` (checked by `tool/ci/check_versions.dart`).
+- The main package's exact dependencies on `im_flutter_sdk_android` / `im_flutter_sdk_ios` must use the full version (`5.1.0+1`): an exact `5.1.0` constraint does not match `5.1.0+1`. Caret constraints such as `im_flutter_sdk_interface: ^5.1.0` already allow it.
+- The version branch keeps the base name (`5.1.0`); the pub.dev release tag uses the full version (`5.1.0+1`).
+- The CHANGELOG heading uses the full version (`## 5.1.0+1`), and a wrapper-only release states that the native SDKs are unchanged. Packages without code changes still record the version sync.
 
 ## Git Branch Management (Iron Rules)
 
