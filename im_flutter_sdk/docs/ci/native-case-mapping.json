@@ -37,6 +37,22 @@
       "testFile": "example/integration_test/modules/client_cases.dart"
     },
     {
+      "id": "FL-APP-003",
+      "priority": "P1",
+      "origin": "flutter-only",
+      "sourceCases": [],
+      "flutterApis": [
+        "MethodChannel argument parsing (all Android wrappers)"
+      ],
+      "platforms": [
+        "android"
+      ],
+      "assertions": [
+        "A request whose required arguments are missing answers error 110 with the method name on every Android wrapper"
+      ],
+      "testFile": "example/integration_test/modules/client_cases.dart"
+    },
+    {
       "id": "FL-PRESENCE-001",
       "priority": "P0",
       "origin": "native-shared",
