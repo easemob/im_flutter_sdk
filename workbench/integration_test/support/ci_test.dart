@@ -4,9 +4,11 @@ import 'package:im_flutter_sdk/im_flutter_sdk.dart';
 // integration_test defaults to no timeout; every case must finish or fail.
 void ciTestWidgets(
   String description,
-  Future<void> Function(WidgetTester) body,
-) {
-  testWidgets(description, body, timeout: const Timeout(Duration(minutes: 2)));
+  Future<void> Function(WidgetTester) body, {
+  bool? skip,
+}) {
+  testWidgets(description, body,
+      skip: skip, timeout: const Timeout(Duration(minutes: 2)));
 }
 
 Future<void> expectCiError(Future<Object?> Function() operation, int code) =>

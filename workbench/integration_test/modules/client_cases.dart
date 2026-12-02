@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:im_flutter_sdk/im_flutter_sdk.dart';
@@ -20,6 +22,23 @@ const _nativeChannels = <String>[
   'chat_thread_manager',
   'file_progress_manager',
 ];
+
+// One method per Android wrapper whose handler reads a required argument
+// before touching the SDK, so an empty map fails parsing while logged out.
+// file_progress_manager parses no arguments and is not listed.
+const _requiredArgumentMethods = <String, String>{
+  'chat_client': 'kickDevice',
+  'chat_manager': 'getMessage',
+  'chat_conversation': 'getUnreadMsgCount',
+  'chat_message': 'getReactionList',
+  'chat_contact_manager': 'addContact',
+  'chat_group_manager': 'getGroupWithId',
+  'chat_room_manager': 'joinChatRoom',
+  'chat_push_manager': 'setPushTemplate',
+  'chat_userInfo_manager': 'fetchUserInfoById',
+  'chat_presence_manager': 'publishPresenceWithDescription',
+  'chat_thread_manager': 'fetchChatThreadDetail',
+};
 
 void registerClientCases({
   required ChatClient client,
@@ -139,4 +158,27 @@ void registerLoggedOutClientCases({required ChatClient client}) {
       expect(error?['description'], contains(method), reason: 'channel $name');
     }
   });
+
+  // Test: On Android, call one implemented method per wrapper with an empty
+  // argument map, bypassing the Dart API, so reading its first required key
+  // throws JSONException.
+  // Expected: Each channel answers with error 110 (invalid parameter) and the
+  // method name in the description, instead of notImplemented or no answer.
+  // iOS has no shared argument-parsing failure path, so the case is
+  // Android-only.
+  ciTestWidgets(
+      'FL-APP-003 unparsable arguments answer 110 on every Android wrapper', (
+    tester,
+  ) async {
+    for (final MapEntry(key: name, value: method)
+        in _requiredArgumentMethods.entries) {
+      final channel =
+          MethodChannel('com.chat.im/$name', const JSONMethodCodec());
+      final result = await channel.invokeMethod<Map<dynamic, dynamic>>(
+          method, <String, Object>{}).timeout(const Duration(seconds: 10));
+      final error = result?['error'] as Map<dynamic, dynamic>?;
+      expect(error?['code'], 110, reason: 'channel $name');
+      expect(error?['description'], contains(method), reason: 'channel $name');
+    }
+  }, skip: !Platform.isAndroid);
 }
