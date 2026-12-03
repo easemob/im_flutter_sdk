@@ -20,7 +20,7 @@ Document split: this document defines agent conventions; [README.md](README.md) 
 - After completing a task, making an important decision, or receiving a correction from the user, append an entry to `dailylog/<GitHub login>/YYYY-MM-DD.md` using the local date. Create the file if it does not exist.
 - Append only; do not modify existing content. Format each entry as: `- HH:MM <what was done or decided>, reason: <...>`.
 - Logs may record progress and process details.
-- Track work logs under `dailylog/` in Git; do not add the directory to `.gitignore`. When making a user-authorized Git commit, include the log changes from the current work. Logging itself does not trigger a commit or push.
+- Track work logs under `dailylog/` in Git; do not add the directory to `.gitignore`. When making a user-authorized Git commit, include the log changes from the current work. Dailylog changes may be committed and pushed to all remotes at any time without asking the user: commit them on the current working branch (never directly on `main`, which receives logs through its normal merge flow), either together with the current work or as a standalone `docs(dailylog): ...` commit, and push with `git push <remote> refs/heads/<branch>`. If the branch also has unpushed non-log commits that the user has not authorized to push, ask before pushing.
 
 ## Project Architecture
 
