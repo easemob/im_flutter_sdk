@@ -276,22 +276,20 @@ class ChatMessage {
   /// ~english
   /// The first message body of the message. See [ChatMessageBody].
   ///
-  /// A message can contain multiple bodies, see [bodies]. This property is always consistent with the first element of [bodies]: setting it replaces the first body, or inserts the body when the message has no bodies yet.
+  /// A message can contain multiple bodies, see [bodies]. Reading this property returns the first element of [bodies]. Setting it replaces the entire body list with this single body; to keep the other bodies, use [appendBody] or [setBodies] instead.
   /// ~end
   ///
   /// ~chinese
   /// 消息的首个消息体。请参见 [ChatMessageBody]。
   ///
-  /// 一条消息可以包含多个消息体，详见 [bodies]。该属性始终与 [bodies] 的首元素保持一致：赋值时会替换首个消息体；当消息尚无消息体时，赋值的消息体将成为首个消息体。
+  /// 一条消息可以包含多个消息体，详见 [bodies]。读取时返回 [bodies] 的首元素；赋值时用该消息体替换整个消息体列表。如需保留其他消息体，请使用 [appendBody] 或 [setBodies]。
   /// ~end
   ChatMessageBody get body => _bodies.first;
 
   set body(ChatMessageBody value) {
-    if (_bodies.isEmpty) {
-      _bodies.add(value);
-    } else {
-      _bodies[0] = value;
-    }
+    _bodies
+      ..clear()
+      ..add(value);
   }
 
   // 5.2.0
@@ -340,6 +338,8 @@ class ChatMessage {
   /// ~english
   /// Appends a message body to the end of the ordered body list of the message.
   ///
+  /// To replace the entire list, use [setBodies]. The body count limit and allowed type combinations are validated by the native SDK when the message is sent.
+  ///
   /// Call this method before sending the message.
   ///
   /// Param [body] The message body to append. See [ChatMessageBody].
@@ -348,12 +348,49 @@ class ChatMessage {
   /// ~chinese
   /// 在消息的有序消息体列表末尾追加一个消息体。
   ///
+  /// 如需替换整个列表，请使用 [setBodies]。消息体数量上限与类型组合由原生 SDK 在发送时校验。
+  ///
   /// 请在发送消息前调用该方法。
   ///
   /// Param [body] 要追加的消息体。请参见 [ChatMessageBody]。
   /// ~end
   void appendBody(ChatMessageBody body) {
     _bodies.add(body);
+  }
+
+  // 5.2.0
+  /// ~english
+  /// Replaces the entire body list of the message with the supplied ordered list.
+  ///
+  /// After the call, [body] returns the first element. The passed-in list is copied, so later changes to it do not affect the message. If [bodies] is empty, the message is left unchanged.
+  ///
+  /// The body count limit and allowed type combinations are validated by the native SDK when the message is sent.
+  ///
+  /// Call this method before sending the message.
+  ///
+  /// Param [bodies] A non-empty ordered list of message bodies. See [ChatMessageBody].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 用传入的有序列表替换消息的整个消息体列表。
+  ///
+  /// 调用后 [body] 返回列表的首元素。该方法会复制传入的列表，之后再修改该列表不会影响消息。[bodies] 为空时不做任何修改。
+  ///
+  /// 消息体数量上限与类型组合由原生 SDK 在发送时校验。
+  ///
+  /// 请在发送消息前调用该方法。
+  ///
+  /// Param [bodies] 非空的有序消息体列表。请参见 [ChatMessageBody]。
+  /// ~end
+  void setBodies(List<ChatMessageBody> bodies) {
+    if (bodies.isEmpty) {
+      return;
+    }
+    // Copy first: [bodies] may be a view of [_bodies] (e.g. `setBodies(msg.bodies)`).
+    final copy = List<ChatMessageBody>.of(bodies);
+    _bodies
+      ..clear()
+      ..addAll(copy);
   }
 
   /// ~english

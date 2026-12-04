@@ -131,4 +131,84 @@ void main() {
       expect(decoded.isRead, isFalse);
     });
   });
+
+  // 5.2.0: body list mutation semantics, aligned with native setBody /
+  // addBody(appendBody) / setBodies.
+  group('ChatMessage body list mutation', () {
+    ChatTextMessageBody text(String content) =>
+        ChatTextMessageBody(content: content);
+    String contentAt(ChatMessage message, int index) =>
+        (message.bodies[index] as ChatTextMessageBody).content;
+
+    test('assigning body replaces the whole list with that single body', () {
+      final message = ChatMessage.createMultiBodySendMessage(
+        targetId: 'peer',
+        bodies: [text('a'), text('b')],
+      );
+      message.body = text('only');
+      expect(message.bodies, hasLength(1));
+      expect((message.body as ChatTextMessageBody).content, 'only');
+      expect(message.contentType, MessageType.TXT);
+    });
+
+    test('appendBody adds to the end and keeps the first body', () {
+      final message =
+          ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'a');
+      message.appendBody(text('b'));
+      expect(message.bodies, hasLength(2));
+      expect(contentAt(message, 0), 'a');
+      expect(contentAt(message, 1), 'b');
+      expect(message.body, same(message.bodies.first));
+      expect(message.contentType, MessageType.MULTIBODY);
+    });
+
+    test('setBodies replaces the whole list in order', () {
+      final message =
+          ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'old');
+      message.setBodies([text('x'), text('y'), text('z')]);
+      expect(message.bodies.map((b) => (b as ChatTextMessageBody).content),
+          ['x', 'y', 'z']);
+      expect((message.body as ChatTextMessageBody).content, 'x');
+      expect(message.contentType, MessageType.MULTIBODY);
+    });
+
+    test('setBodies with an empty list leaves the message unchanged', () {
+      final message =
+          ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'keep');
+      message.setBodies(<ChatMessageBody>[]);
+      expect(message.bodies, hasLength(1));
+      expect((message.body as ChatTextMessageBody).content, 'keep');
+    });
+
+    test('setBodies copies the list, so later caller changes do not leak in',
+        () {
+      final message =
+          ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'old');
+      final input = <ChatMessageBody>[text('a'), text('b')];
+      message.setBodies(input);
+      input.add(text('c'));
+      expect(message.bodies, hasLength(2));
+    });
+
+    test('setBodies accepts the message own bodies view', () {
+      final message = ChatMessage.createMultiBodySendMessage(
+        targetId: 'peer',
+        bodies: [text('a'), text('b')],
+      );
+      message.setBodies(message.bodies);
+      expect(message.bodies, hasLength(2));
+      expect(contentAt(message, 1), 'b');
+    });
+
+    test('toJson sends the replaced list after setBodies', () {
+      final message =
+          ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'old');
+      message.setBodies([text('x'), text('y')]);
+      final json = message.toJson();
+      final bodies = json['bodies'] as List;
+      expect(bodies, hasLength(2));
+      expect((bodies[0] as Map)['content'], 'x');
+      expect((json['body'] as Map)['content'], 'x');
+    });
+  });
 }
