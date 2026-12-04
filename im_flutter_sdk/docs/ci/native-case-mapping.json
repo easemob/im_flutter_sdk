@@ -1899,6 +1899,27 @@
         "Adding a mark to the peer conversation is reported locally and removing it clears the mark"
       ],
       "testFile": "../workbench/integration_test/modules/conversation_cases.dart"
+    },
+    {
+      "id": "FL-GROUP-029",
+      "priority": "P1",
+      "origin": "flutter-only",
+      "sourceCases": [],
+      "flutterApis": [
+        "ChatGroupManager.getGroupWithId"
+      ],
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "assertions": [
+        "Logged-in getGroupWithId returns null for a group that never existed and for a group destroyed by this case, and returns the group between creation and destruction; regression for HIM-24584 where iOS answered a shell ChatGroup holding only the ID"
+      ],
+      "testFile": "../workbench/integration_test/modules/group_cases.negative.dart",
+      "preparationApis": [
+        "ChatGroupManager.createGroup",
+        "ChatGroupManager.destroyGroup"
+      ]
     }
   ]
 }

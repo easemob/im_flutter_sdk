@@ -4,6 +4,7 @@
 - Added the `getConnectionState` method channel, mapping the native `EMConnectionState` explicitly to the Dart `ChatConnectionState` indexes.
 - Mapped the `disconnectNotifyThreshold` option during initialization.
 - Message serialization now round-trips the ordered `bodies` list; multi-body messages are created with `initWithConversationID:bodies:ext:`.
+- Fixed `GroupManagerWrapper.getGroupWithId` building a shell group through `[EMGroup groupWithId:]`; it now looks up the local joined groups and answers nil when the group is absent, so Dart returns `null` (HIM-24584).
 ## 5.1.0+1
 - The `Wrapper` fallback for unhandled methods now answers with `EMErrorOperationUnsupported` (111) instead of `FlutterMethodNotImplemented`.
 - `UserInfoManagerWrapper` now routes unknown methods to that fallback; previously such calls on the user info channel were never answered.

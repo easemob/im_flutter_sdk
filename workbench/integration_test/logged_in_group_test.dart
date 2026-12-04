@@ -88,5 +88,5 @@ void main() {
 
   registerGroupCases(
       client: client, userId: _userId, peerId: _peerId, rest: rest);
-  registerGroupNegativeCases(client: client);
+  registerGroupNegativeCases(client: client, rest: rest);
 }

@@ -55,6 +55,14 @@ final groupApis = <ApiEntry>[
     invoke: (_) => ChatClient.getInstance.groupManager.getJoinedGroups(),
   ),
   ApiEntry(
+    name: 'ChatGroupManager.getGroupWithId',
+    group: 'GroupManager',
+    description: '读取本地缓存中的群组；本地不存在（未加入、已解散或不存在）时返回 null。',
+    paramsTemplate: '{"groupId": "yourGroupId"}',
+    invoke: (p) => ChatClient.getInstance.groupManager
+        .getGroupWithId(p['groupId'] as String),
+  ),
+  ApiEntry(
     name: 'ChatGroupManager.fetchGroupInfoFromServer',
     group: 'GroupManager',
     description: '读取服务端群详情，核对创建或修改后的 configs。',

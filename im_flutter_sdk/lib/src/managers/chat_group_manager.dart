@@ -325,21 +325,26 @@ class ChatGroupManager {
   }
 
   /// ~english
-  /// Gets the group instance, creates it if it does not exist.
+  /// Gets the group instance from the local cache.
+  ///
+  /// Returns `null` if the group is not found locally, for example a group
+  /// that does not exist, has been destroyed, or has not been joined.
   ///
   /// Param [groupId]  The group ID.
   ///
-  /// **Returns** The group instance.
+  /// **Returns** The group instance, or `null` if the group is not found in the local cache.
   ///
   /// **Throws** Exception description, see [ChatError].
   /// ~end
   ///
   /// ~chinese
-  /// 获取群组实例，如果不存在则创建。
+  /// 从本地缓存获取群组实例。
+  ///
+  /// 如果本地不存在该群组（例如群组不存在、已解散或未加入），返回 `null`。
   ///
   /// Param [groupId] 群组 ID。
   ///
-  /// **Return** 群组实例。
+  /// **Return** 群组实例；本地不存在时返回 `null`。
   ///
   /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError].
   /// ~end

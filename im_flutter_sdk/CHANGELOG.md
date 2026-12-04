@@ -8,6 +8,10 @@
 - Added `ChatOptions.disconnectNotifyThreshold` (default 10 seconds): the grace period before the SDK invokes the disconnect callback for recoverable disconnects; a value less than or equal to 0 disables the delay.
 - Added multi-body (composite) message support: `ChatMessage.bodies` exposes the complete ordered body list, `ChatMessage.appendBody` appends a body before sending, `ChatMessage.setBodies` replaces the entire body list, `ChatMessage.createMultiBodySendMessage` creates a composite message, and `ChatMessage.contentType` reports `MessageType.MULTIBODY` for messages with multiple bodies. Attachment upload and download progress for composite messages is aggregated at the message level.
 
+### Bug Fixes
+
+- iOS: fixed `ChatGroupManager.getGroupWithId` returning a shell `ChatGroup` holding only the group ID for a group that does not exist locally, has been destroyed, or has not been joined; the iOS wrapper now reads the local joined groups and returns `null` like Android (HIM-24584).
+
 ### Documentation
 
 - Corrected the `ChatOptions.enableChatroomConversation` documentation to match the native 5.2.0 semantics: it controls whether chat room conversations are included in the local conversation list; it does not control the creation or storage of chat room conversations, nor does it affect chat room message delivery.

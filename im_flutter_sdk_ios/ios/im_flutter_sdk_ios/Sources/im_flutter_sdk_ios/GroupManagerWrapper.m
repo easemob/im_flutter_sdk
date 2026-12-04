@@ -344,11 +344,21 @@
 
 - (void)getGroupWithId:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result {
     __weak typeof(self) weakSelf = self;
-    EMGroup *group = [EMGroup groupWithId:param[@"groupId"]];
+    // HIM-24584: [EMGroup groupWithId:] creates a shell instance when the
+    // group is not cached; read the local joined groups instead so a missing
+    // group answers nil and Dart returns null.
+    NSString *groupId = param[@"groupId"];
+    EMGroup *targetGroup = nil;
+    for (EMGroup *group in [EMClient.sharedClient.groupManager getJoinedGroups]) {
+        if ([group.groupId isEqualToString:groupId]) {
+            targetGroup = group;
+            break;
+        }
+    }
     [weakSelf wrapperCallBack:result
                   channelName:aChannelName
                         error:nil
-                       object:[group toJson]];
+                       object:[targetGroup toJson]];
 }
 
 

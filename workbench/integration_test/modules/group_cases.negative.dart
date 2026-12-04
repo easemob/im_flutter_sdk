@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:im_flutter_sdk/im_flutter_sdk.dart';
 
 import '../support/ci_test.dart';
+import '../support/rest_fixture.dart';
 
 void registerLoggedOutGroupNegativeCases({required ChatClient client}) {
   final manager = client.groupManager;
@@ -50,7 +51,10 @@ void registerLoggedOutGroupNegativeCases({required ChatClient client}) {
   }
 }
 
-void registerGroupNegativeCases({required ChatClient client}) {
+void registerGroupNegativeCases({
+  required ChatClient client,
+  required CiRestFixture rest,
+}) {
   final cases = <(String, String, Future<Object?> Function())>[
     // Test: Fetch remote group detail with an empty ID while logged in.
     // Expected: ChatError 600 (invalid group ID).
@@ -73,4 +77,40 @@ void registerGroupNegativeCases({required ChatClient client}) {
       await expectCiError(operation, 600);
     });
   }
+
+  // Test: Read the local cache for a group that never existed and for a group
+  // this case creates and then destroys through the SDK.
+  // Expected: All three reads return null on both platforms; the read between
+  // creation and destruction returns the group. Regression for HIM-24584,
+  // where the iOS wrapper answered a shell ChatGroup holding only the ID.
+  // Cleanup reclaims this case's group if execution fails before destruction.
+  ciTestWidgets(
+      'FL-GROUP-029 negative reads missing and destroyed local groups as null',
+      (_) async {
+    expect(await client.getCurrentUserId(), isNotNull);
+    final manager = client.groupManager;
+    debugPrint('CI FL-GROUP-029 verify: missing local group reads as null');
+    expect(await manager.getGroupWithId('123456789012345'), isNull);
+
+    String? groupId;
+    addTearDown(() async {
+      if (groupId != null && await rest.group(groupId) != null) {
+        debugPrint('CI FL-GROUP-029 cleanup: deleting owned group $groupId');
+        await rest.deleteGroup(groupId!);
+        await rest.verifyGroupAbsent(groupId!);
+      }
+    });
+    final created = await manager.createGroup(
+      groupName: 'ci_FL-GROUP-029_${DateTime.now().microsecondsSinceEpoch}',
+      configs: ChatGroupConfigs(maxCount: 100),
+    );
+    final createdId = created.groupId;
+    groupId = createdId;
+    expect(await manager.getGroupWithId(createdId), isNotNull);
+    debugPrint('CI FL-GROUP-029 verify: destroy $createdId and read local');
+    await manager.destroyGroup(createdId);
+    await rest.verifyGroupAbsent(createdId);
+    expect(await manager.getGroupWithId(createdId), isNull);
+    debugPrint('CI FL-GROUP-029 verify passed');
+  });
 }
