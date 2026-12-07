@@ -535,10 +535,16 @@ static NSString *const disableIosEnterBackground = @"disableIosEnterBackground";
     NSArray *uids = param[@"rtcUids"];
     [EMClient.sharedClient getUserIdByRTCUIds:uids
                                    completion:^(NSDictionary<NSNumber*,NSString*> * _Nullable accountInfos, EMError * _Nullable aError) {
+        // The channel uses FlutterJSONMethodCodec: JSON object keys must be
+        // strings, so convert the NSNumber RTC UIDs explicitly.
+        NSMutableDictionary *data = [NSMutableDictionary dictionary];
+        [accountInfos enumerateKeysAndObjectsUsingBlock:^(NSNumber *key, NSString *value, BOOL *stop) {
+            data[key.stringValue] = value ?: @"";
+        }];
         [weakSelf wrapperCallBack:result
                       channelName:aChannelName
                             error:aError
-                           object:accountInfos];
+                           object:data];
     }];
 }
 
