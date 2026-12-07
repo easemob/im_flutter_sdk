@@ -1,0 +1,76 @@
+{
+ "_comment": "HIM-24593: iOS chatroomAnnouncementDidUpdate wrote the room ID under the groupId key while Dart reads roomId, throwing a TypeError that swallowed the onAnnouncementChangedFromChatRoom event. The event is NOT broadcast back to the operator's own device (verified on Android), so the REST API updates the announcement as a second actor while this device (room member) waits for the event and asserts roomId/announcement. 修复前事件步骤超时失败（Dart 侧 TypeError 吞掉回调）。",
+ "init": {
+  "dataSyncType": 6,
+  "autoLoadConversations": true,
+  "enableChatroomConversation": false,
+  "enableUserInfo": false,
+  "debugMode": true
+ },
+ "steps": [
+  {
+   "api": "ChatRoomManager.joinChatRoom",
+   "id": "join_room",
+   "params": {
+    "roomId": "$config.rooms.0.id"
+   },
+   "expect": {
+    "success": true
+   }
+  },
+  {
+   "restUpdateChatRoomAnnouncement": {
+    "roomId": "$config.rooms.0.id",
+    "announcement": "him-24593-announcement"
+   },
+   "id": "trigger_announcement",
+   "expect": {
+    "success": true
+   }
+  },
+  {
+   "event": "ChatRoomEventHandler.onAnnouncementChangedFromChatRoom",
+   "id": "announcement_event",
+   "timeoutMs": 15000,
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "roomId",
+      "equals": "$config.rooms.0.id"
+     },
+     {
+      "path": "announcement",
+      "equals": "him-24593-announcement"
+     }
+    ]
+   }
+  },
+  {
+   "api": "ChatRoomManager.fetchChatRoomAnnouncement",
+   "id": "read_back",
+   "params": {
+    "roomId": "$config.rooms.0.id"
+   },
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "",
+      "equals": "him-24593-announcement"
+     }
+    ]
+   }
+  },
+  {
+   "restUpdateChatRoomAnnouncement": {
+    "roomId": "$config.rooms.0.id",
+    "announcement": ""
+   },
+   "id": "cleanup",
+   "expect": {
+    "success": true
+   }
+  }
+ ]
+}

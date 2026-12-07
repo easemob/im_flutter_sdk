@@ -1,0 +1,66 @@
+{
+ "_comment": "HIM-24592: iOS EMImageMessageBody deserialization used to drop sendOriginalImage (only compressionRatio was set), so an image sent with sendOriginalImage: true read back as false. Sends a real PNG with sendOriginalImage: true and asserts the server-acknowledged message keeps the flag. 修复前此用例在 iOS 上失败（body.sendOriginalImage 为 false）。",
+ "init": {
+  "dataSyncType": 6,
+  "autoLoadConversations": true,
+  "enableChatroomConversation": false,
+  "enableUserInfo": false,
+  "debugMode": true
+ },
+ "steps": [
+  {
+   "api": "TestUtil.writeBase64File",
+   "id": "write_png",
+   "params": {
+    "fileName": "him_24592.png",
+    "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+   },
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "bytes",
+      "gte": 1
+     }
+    ]
+   }
+  },
+  {
+   "api": "ChatManager.sendMessage",
+   "id": "send_original_image",
+   "params": {
+    "to": "$config.accounts.1.id",
+    "chatType": 0,
+    "direction": 0,
+    "status": 0,
+    "body": {
+     "type": 1,
+     "localPath": "$step.write_png.path",
+     "displayName": "him_24592.png",
+     "sendOriginalImage": true
+    }
+   },
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "msgId",
+      "notEmpty": true
+     },
+     {
+      "path": "body.type",
+      "equals": 1
+     },
+     {
+      "path": "body.sendOriginalImage",
+      "equals": true
+     },
+     {
+      "path": "body.remotePath",
+      "notEmpty": true
+     }
+    ]
+   }
+  }
+ ]
+}

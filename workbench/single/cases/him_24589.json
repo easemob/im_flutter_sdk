@@ -1,0 +1,61 @@
+{
+ "_comment": "HIM-24589: fetchChatRoomMuteList only returned member IDs while the Android native API provides mute durations that the wrapper discarded. Mutes a member as the room owner, asserts the new fetchChatRoomMuteListFromServer returns the member with the mute duration, then unmutes for cleanup. 仅在 Android 运行：iOS 原生无此能力，新 API 在 iOS 返回错误码 111（已在 API 文档注明）。",
+ "init": {
+  "dataSyncType": 6,
+  "autoLoadConversations": true,
+  "enableChatroomConversation": false,
+  "enableUserInfo": false,
+  "debugMode": true
+ },
+ "steps": [
+  {
+   "api": "ChatRoomManager.joinChatRoom",
+   "id": "join_room",
+   "params": {
+    "roomId": "$config.rooms.0.id"
+   },
+   "expect": {
+    "success": true
+   }
+  },
+  {
+   "api": "ChatRoomManager.muteChatRoomMembers",
+   "id": "mute_member",
+   "params": {
+    "roomId": "$config.rooms.0.id",
+    "muteMembers": ["$config.accounts.1.id"],
+    "duration": 600000
+   },
+   "expect": {
+    "success": true
+   }
+  },
+  {
+   "api": "ChatRoomManager.fetchChatRoomMuteListFromServer",
+   "id": "fetch_mute_durations",
+   "params": {
+    "roomId": "$config.rooms.0.id"
+   },
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "$config.accounts.1.id",
+      "gte": 1
+     }
+    ]
+   }
+  },
+  {
+   "api": "ChatRoomManager.unMuteChatRoomMembers",
+   "id": "unmute_member",
+   "params": {
+    "roomId": "$config.rooms.0.id",
+    "unMuteMembers": ["$config.accounts.1.id"]
+   },
+   "expect": {
+    "success": true
+   }
+  }
+ ]
+}

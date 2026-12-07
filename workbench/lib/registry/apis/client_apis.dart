@@ -78,6 +78,25 @@ final clientApis = <ApiEntry>[
     ),
   ),
   ApiEntry(
+    name: 'ChatClient.fetchRTCTokenInfo',
+    group: 'ChatClient',
+    description:
+        '获取 RTC token、过期时间和当前用户对应的 RTC UID（5.2.0 新增）。channelName 为 null 时生成全频道通用的 token。',
+    paramsTemplate: '{"channelName": "channelName"}',
+    invoke: (p) => ChatClient.getInstance.fetchRTCTokenInfo(
+      channelName: p['channelName'] as String?,
+    ),
+  ),
+  ApiEntry(
+    name: 'ChatClient.fetchUsersByRtcUids',
+    group: 'ChatClient',
+    description: '批量反查 RTC UID 对应的即时通讯 IM 用户 ID（5.2.0 新增）。',
+    paramsTemplate: '{"rtcUids": [12345]}',
+    invoke: (p) => ChatClient.getInstance.fetchUsersByRtcUids(
+      (p['rtcUids'] as List).map((e) => (e as num).toInt()).toList(),
+    ),
+  ),
+  ApiEntry(
     name: 'ChatClient.kickAllDevices',
     group: 'ChatClient',
     description: '使用用户 Token 将指定账号的全部设备踢下线；脚本中应放在最后。',

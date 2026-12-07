@@ -57,7 +57,9 @@ void validateChecks(Object? raw) {
   }
   const operators = {'equals', 'gte', 'notEmpty', 'containsItem', 'length'};
   for (final check in raw) {
-    if (check is! Map || check['path'] is! String || check.length != 2) {
+    if (check is! Map ||
+        (check['path'] is! String && check['path'] is! num) ||
+        check.length != 2) {
       throw const FormatException('Each check needs path and one operator');
     }
     final keys = check.keys.where((key) => key != 'path').toList();
@@ -83,7 +85,11 @@ List<Map<String, Object?>> evaluateChecks(Object? data, List checks) {
     var passed = false;
     String? error;
     try {
-      actual = valueAt(data, check['path'] as String);
+      // Numeric paths are allowed: $refs keep their original value types, so
+      // a ref resolving to an int (e.g. an RTC UID used as a JSON map key)
+      // reaches here as a num and must be matched as its string form.
+      final path = check['path'].toString();
+      actual = valueAt(data, path);
       if (check.containsKey('equals')) {
         passed = jsonEquals(actual, check['equals']);
       } else if (check.containsKey('gte')) {

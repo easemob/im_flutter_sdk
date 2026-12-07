@@ -106,6 +106,13 @@ Map<String, Object?> buildEnvironment({
     'accounts': accounts,
     'groups': _resources(config['groups']),
     'rooms': _resources(config['rooms']),
+    // App credentials for the in-app REST helper steps (restAddGroupMember,
+    // restUpdateChatRoomAnnouncement) in auto mode: they let a single device
+    // trigger server-side actions as a second actor. env.dart is gitignored
+    // and chmod 600, same as config.local.json.
+    'restApi': config['restApi'],
+    'clientId': config['clientId'],
+    'clientSecret': config['clientSecret'],
   });
 
   if (config['enablePrivateConfig'] == true) {

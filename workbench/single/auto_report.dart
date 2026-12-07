@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:example/auto/script_values.dart';
 import 'package:example/auto/step_expectation.dart';
+import 'package:example/env.dart';
 
 const _packageName = 'com.example.example';
 const _reportsRelativePath = 'artifacts/single';
@@ -1333,9 +1335,17 @@ class _ScriptStep {
   });
 
   factory _ScriptStep.fromJson(Map<String, dynamic> json) {
+    final api = json['api'] as String? ??
+        (json['event'] is String
+            ? 'event.${json['event']}'
+            : json['restAddGroupMember'] is Map
+                ? 'rest.addGroupMember'
+                : json['restUpdateChatRoomAnnouncement'] is Map
+                    ? 'rest.updateChatRoomAnnouncement'
+                    : 'step-without-api');
     return _ScriptStep(
       id: json['id'] as String? ?? 'step-without-id',
-      api: json['api'] as String,
+      api: api,
       expectation: json['expect'] is Map
           ? Map<String, dynamic>.from(json['expect'] as Map)
           : const <String, dynamic>{'success': true},
@@ -1348,7 +1358,7 @@ class _ScriptStep {
 }
 
 class _StepOutcome {
-  const _StepOutcome({
+  _StepOutcome({
     required this.step,
     required this.status,
     required this.result,
@@ -1358,11 +1368,14 @@ class _StepOutcome {
   final String status;
   final Map<String, dynamic>? result;
 
+  /// Expectation after $config/$step/$prev resolution; null when unresolved.
+  Map<String, dynamic>? resolvedExpectation;
+
   Map<String, Object?> toJson() => {
         'id': step.id,
         'api': step.api,
         'status': status,
-        'expected': step.expectation,
+        'expected': resolvedExpectation ?? step.expectation,
         'actual': result,
       };
 }
@@ -1421,6 +1434,8 @@ class _RunState {
   final malformedLines = <String>[];
   final outcomes = <_StepOutcome>[];
   final executionErrors = <String>[];
+  final _stepData = <String, Object?>{};
+  Object? _prevData;
   int? processExitCode;
 
   /// Archived device log file name inside the report directory
@@ -1466,12 +1481,26 @@ class _RunState {
     final payload = Map<String, dynamic>.from(
       event['payload'] as Map? ?? const {},
     );
-    final status = _matchesExpectation(payload, step.expectation)
+    // Resolve $config/$step/$prev references in the expectation exactly like
+    // the app-side executor, so both sides judge the step identically.
+    final expectation = Map<String, dynamic>.from(
+      resolveValue(step.expectation, <String, Object?>{
+        'config': environment,
+        'step': _stepData,
+        'prev': _prevData,
+      }) as Map,
+    );
+    final status = _matchesExpectation(payload, expectation)
         ? 'passed'
         : _isBlockedResult(payload, outcomes)
             ? 'blocked'
             : 'failed';
-    outcomes.add(_StepOutcome(step: step, status: status, result: payload));
+    outcomes.add(
+      _StepOutcome(step: step, status: status, result: payload)
+        ..resolvedExpectation = expectation,
+    );
+    _stepData[step.id] = payload['data'];
+    _prevData = payload['data'];
     nextStepIndex++;
   }
 
