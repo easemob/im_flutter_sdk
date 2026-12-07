@@ -15,6 +15,7 @@
 - iOS: fixed the `onInvitationReceivedFromGroup` event always delivering a `null` `reason` — the iOS wrapper wrote the invite message under the `message` key while Dart reads `reason`; it now writes `reason` like Android (HIM-24586).
 - iOS: fixed the `onAutoAcceptInvitationFromGroup` event always delivering a `null` `inviteMessage` — the iOS wrapper wrote it under the `message` key while Dart reads `inviteMessage`; it now writes `inviteMessage` like Android (HIM-24586).
 - iOS: fixed image messages never sending the original image — `EMImageMessageBody` deserialization set only the legacy `compressionRatio` and never the 5.x `isOriginalImage`, so a Dart `sendOriginalImage: true` was silently dropped; the wrapper now sets `isOriginalImage` like Android (HIM-24592).
+- iOS: fixed the `onAnnouncementChangedFromChatRoom` callback never firing — the chat room announcement event wrote the chat room ID under the `groupId` key while Dart reads `roomId`, throwing a `TypeError` that swallowed the whole event; the wrapper now writes `roomId` like every other chat room event (HIM-24593).
 
 ### Documentation
 
