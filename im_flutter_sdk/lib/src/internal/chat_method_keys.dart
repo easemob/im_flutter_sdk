@@ -19,6 +19,8 @@ class ChatMethodKeys {
 
   // 5.2.0
   static const String getConnectionState = "getConnectionState";
+  static const String fetchRTCTokenInfo = "fetchRTCTokenInfo";
+  static const String fetchUsersByRtcUids = "fetchUsersByRtcUids";
 
   /// ChatClient listener
   static const String onMultiDeviceGroupEvent = "onMultiDeviceGroupEvent";

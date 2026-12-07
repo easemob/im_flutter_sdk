@@ -456,6 +456,81 @@ class ChatClient {
   }
 
   /// ~english
+  /// Gets the Agora RTC token, token expiration time, and RTC UID matching the current Agora Chat user ID according to the channel name.
+  ///
+  /// You must enable the Agora RTC feature before calling this API.
+  ///
+  /// If [channelName] is set to `null`, an RTC token valid for all channels will be generated.
+  ///
+  /// **Param** [channelName] The Agora RTC channel name.
+  ///
+  /// **Return** The RTC token information. See [ChatRTCTokenInfo].
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 根据频道名称获取 RTC token、token 过期时间以及当前即时通讯 IM 用户 ID 对应的 RTC UID。
+  ///
+  /// 调用该接口前需要先开通 RTC 功能。
+  ///
+  /// 如果 [channelName] 设置为 `null`，会生成支持所有频道的 RTC token。
+  ///
+  /// **Param** [channelName] 声网 RTC 频道名称。
+  ///
+  /// **Return** RTC Token 信息，详见 [ChatRTCTokenInfo]。
+  ///
+  /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
+  /// ~end
+  Future<ChatRTCTokenInfo> fetchRTCTokenInfo({String? channelName}) async {
+    try {
+      Map result = await platform_interface.Client.instance.callNativeMethod(
+        ChatMethodKeys.fetchRTCTokenInfo,
+        {'channelName': channelName},
+      );
+      ChatError.hasErrorFromResult(result);
+      return ChatRTCTokenInfo.fromJson(result[ChatMethodKeys.fetchRTCTokenInfo]);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Gets the Agora Chat user IDs matching the Agora RTC UIDs.
+  ///
+  /// **Param** [rtcUids] The Agora RTC UID list.
+  ///
+  /// **Return** The map of Agora RTC UIDs to Agora Chat user IDs.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 获取声网 RTC UID 对应的即时通讯 IM 用户 ID。
+  ///
+  /// **Param** [rtcUids] 声网 RTC UID 列表。
+  ///
+  /// **Return** 声网 RTC UID 与即时通讯 IM 用户 ID 的映射表。
+  ///
+  /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
+  /// ~end
+  Future<Map<int, String>> fetchUsersByRtcUids(List<int> rtcUids) async {
+    try {
+      Map result = await platform_interface.Client.instance.callNativeMethod(
+        ChatMethodKeys.fetchUsersByRtcUids,
+        {'rtcUids': rtcUids},
+      );
+      ChatError.hasErrorFromResult(result);
+      Map data = result[ChatMethodKeys.fetchUsersByRtcUids];
+      return data.map(
+        (key, value) => MapEntry(int.parse(key.toString()), value as String),
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
   /// Gets the current login user ID.
   ///
   /// **Return** The current login user ID.

@@ -149,6 +149,18 @@ static NSString *const disableIosEnterBackground = @"disableIosEnterBackground";
                      channelName:call.method
                           result:result];
     }
+    else if([ChatFetchRTCTokenInfo isEqualToString:call.method])
+    {
+        [self fetchRTCTokenInfo:call.arguments
+                    channelName:call.method
+                         result:result];
+    }
+    else if([ChatFetchUsersByRtcUids isEqualToString:call.method])
+    {
+        [self fetchUsersByRtcUids:call.arguments
+                      channelName:call.method
+                           result:result];
+    }
     else if ([ChatRenewToken isEqualToString:call.method]){
         [self renewToken:call.arguments
              channelName:call.method
@@ -491,6 +503,43 @@ static NSString *const disableIosEnterBackground = @"disableIosEnterBackground";
                   channelName:aChannelName
                         error:nil
                        object:@(state)];
+}
+
+// 5.2.0
+- (void)fetchRTCTokenInfo:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result{
+    __weak typeof(self)weakSelf = self;
+    NSString *channel = param[@"channelName"];
+    [EMClient.sharedClient getRTCTokenWithChannel:channel
+                                       completion:^(NSUInteger rtcUId, NSString * _Nullable aToken, NSInteger expiredTs, EMError * _Nullable aError) {
+        if (aError) {
+            [weakSelf wrapperCallBack:result
+                          channelName:aChannelName
+                                error:aError
+                               object:nil];
+            return;
+        }
+        NSDictionary *data = @{
+            @"rtcToken": aToken ?: @"",
+            @"expireTimeStamp": @(expiredTs),
+            @"uid": @(rtcUId)
+        };
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:nil
+                           object:data];
+    }];
+}
+
+- (void)fetchUsersByRtcUids:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result{
+    __weak typeof(self)weakSelf = self;
+    NSArray *uids = param[@"rtcUids"];
+    [EMClient.sharedClient getUserIdByRTCUIds:uids
+                                   completion:^(NSDictionary<NSNumber*,NSString*> * _Nullable accountInfos, EMError * _Nullable aError) {
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:aError
+                           object:accountInfos];
+    }];
 }
 
 - (void)renewToken:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result{

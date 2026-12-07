@@ -11,6 +11,7 @@ export 'src/internal/chat_area_code.dart';
 export 'src/internal/inner_headers.dart';
 export 'src/models/chat_enums.dart';
 export 'src/models/chat_room.dart';
+export 'src/models/chat_rtc_token_info.dart';
 export 'src/models/chat_thread.dart';
 export 'src/models/chat_conversation.dart';
 export 'src/models/chat_cursor_result.dart';
