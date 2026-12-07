@@ -435,6 +435,7 @@
     ret.size = CGSizeMake([aJson[@"width"] floatValue], [aJson[@"height"] floatValue]);
     ret.thumbnailDownloadStatus = [EnumTools downloadStatusFromInt:[aJson[@"thumbnailStatus"] integerValue]];
     ret.compressionRatio = [aJson[@"sendOriginalImage"] boolValue] ? 1.0 : 0.6;
+    ret.isOriginalImage = [aJson[@"sendOriginalImage"] boolValue];
     ret.isGif = [aJson[@"isGif"] boolValue];
     return ret;
 }

@@ -8,6 +8,7 @@
 - Fixed the `onGroupInvitationReceived` event writing the invite message under the `message` key while Dart reads `reason`, so the invitation reason was always lost; it now writes `reason` (null-safe) like Android (HIM-24586).
 - Fixed the `onGroupAutoAcceptInvitation` event writing the invite message under the `message` key while Dart reads `inviteMessage`; it now writes `inviteMessage` (null-safe) like Android (HIM-24586).
 - Declared the `fetchChatRoomMuteListFromServer` method key without registering a route: the iOS native SDK has no chat room mute list API that returns mute durations, so the base wrapper answers 111 (operation unsupported) (HIM-24589).
+- Fixed `EMImageMessageBody` deserialization setting only the legacy `compressionRatio` and never the 5.x `isOriginalImage`, so a Dart `sendOriginalImage: true` was silently dropped and read back as `false`; the wrapper now sets `isOriginalImage` like Android (HIM-24592).
 ## 5.1.0+1
 - The `Wrapper` fallback for unhandled methods now answers with `EMErrorOperationUnsupported` (111) instead of `FlutterMethodNotImplemented`.
 - `UserInfoManagerWrapper` now routes unknown methods to that fallback; previously such calls on the user info channel were never answered.
