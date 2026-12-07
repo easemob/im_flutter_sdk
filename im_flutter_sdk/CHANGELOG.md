@@ -11,6 +11,8 @@
 ### Bug Fixes
 
 - iOS: fixed `ChatGroupManager.getGroupWithId` returning a shell `ChatGroup` holding only the group ID for a group that does not exist locally, has been destroyed, or has not been joined; the iOS wrapper now reads the local joined groups and returns `null` like Android (HIM-24584).
+- iOS: fixed the `onInvitationReceivedFromGroup` event always delivering a `null` `reason` — the iOS wrapper wrote the invite message under the `message` key while Dart reads `reason`; it now writes `reason` like Android (HIM-24586).
+- iOS: fixed the `onAutoAcceptInvitationFromGroup` event always delivering a `null` `inviteMessage` — the iOS wrapper wrote it under the `message` key while Dart reads `inviteMessage`; it now writes `inviteMessage` like Android (HIM-24586).
 
 ### Documentation
 

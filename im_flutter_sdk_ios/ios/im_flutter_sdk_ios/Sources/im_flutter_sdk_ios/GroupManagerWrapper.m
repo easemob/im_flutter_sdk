@@ -1065,7 +1065,7 @@
             @"groupId":aGroupId,
             @"groupName": aGroupName,
             @"inviter":aInviter,
-            @"message":aMessage
+            @"reason":aMessage ?: [NSNull null]
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
                              arguments:map];
@@ -1118,7 +1118,7 @@
         NSDictionary *map = @{
             @"type":@"onGroupAutoAcceptInvitation",
             @"groupId":aGroup.groupId,
-            @"message":aMessage,
+            @"inviteMessage":aMessage ?: [NSNull null],
             @"inviter":aInviter
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
