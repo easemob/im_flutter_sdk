@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:im_flutter_sdk/im_flutter_sdk.dart';
 
@@ -113,12 +115,25 @@ void registerChatRoomCases({
   // Test: In a fresh room, mute and unmute the peer, then mute and unmute all
   // members, reading the mute list and server detail after each step.
   // Expected: The mute list contains the peer only while muted; the room-level
-  // isAllMemberMuted flag follows the mute-all calls.
+  // isAllMemberMuted flag follows the mute-all calls. On Android the 5.2.0
+  // fetchChatRoomMuteListFromServer also reports a positive mute duration for
+  // the muted peer; on iOS the same call answers 111 (operation unsupported)
+  // because the iOS native SDK has no chatroom mute list API with durations.
   ciTestWidgets('FL-ROOM-004 positive mutes members and all room members',
       (_) async {
     final room = await prepareRoom('FL-ROOM-004');
     await manager.muteChatRoomMembers(room.id, [peerId], duration: 600000);
     expect(await manager.fetchChatRoomMuteList(room.id), contains(peerId));
+    if (Platform.isAndroid) {
+      final muteMap = await manager.fetchChatRoomMuteListFromServer(room.id);
+      expect(muteMap.keys, contains(peerId));
+      expect(muteMap[peerId], greaterThan(0));
+    } else if (Platform.isIOS) {
+      await expectLater(
+        manager.fetchChatRoomMuteListFromServer(room.id),
+        throwsA(isA<ChatError>().having((error) => error.code, 'code', 111)),
+      );
+    }
     await manager.unMuteChatRoomMembers(room.id, [peerId]);
     expect(
         await manager.fetchChatRoomMuteList(room.id), isNot(contains(peerId)));

@@ -175,6 +175,9 @@ static NSString *const ChatChangeChatRoomOwner = @"changeChatRoomOwner";
 static NSString *const ChatChatRoomAddAdmin = @"addChatRoomAdmin";
 static NSString *const ChatChatRoomRemoveAdmin = @"removeChatRoomAdmin";
 static NSString *const ChatGetChatroomMuteListFromServer = @"fetchChatRoomMuteList";
+// 5.2.0: no iOS route on purpose — the iOS native SDK has no chatroom mute list
+// API that returns mute durations, so the base wrapper answers 111 (unsupported).
+static NSString *const ChatFetchChatroomMuteListFromServer = @"fetchChatRoomMuteListFromServer";
 static NSString *const ChatChatRoomRemoveMembers = @"removeChatRoomMembers";
 static NSString *const ChatChatRoomBlockMembers = @"blockChatRoomMembers";
 static NSString *const ChatChatRoomUnblockMembers = @"unBlockChatRoomMembers";
