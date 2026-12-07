@@ -27,8 +27,8 @@ final roomApis = <ApiEntry>[
     group: 'ChatRoomManager',
     description: '更新聊天室公告。',
     paramsTemplate: '{"roomId": "roomId", "announcement": "announcement"}',
-    invoke: (p) => ChatClient.getInstance.chatRoomManager
-        .updateChatRoomAnnouncement(
+    invoke: (p) =>
+        ChatClient.getInstance.chatRoomManager.updateChatRoomAnnouncement(
       p['roomId'] as String,
       p['announcement'] as String,
     ),
@@ -58,8 +58,7 @@ final roomApis = <ApiEntry>[
     group: 'ChatRoomManager',
     description: '解除聊天室成员禁言。',
     paramsTemplate: '{"roomId": "roomId", "unMuteMembers": ["userId"]}',
-    invoke: (p) =>
-        ChatClient.getInstance.chatRoomManager.unMuteChatRoomMembers(
+    invoke: (p) => ChatClient.getInstance.chatRoomManager.unMuteChatRoomMembers(
       p['roomId'] as String,
       (p['unMuteMembers'] as List).cast<String>(),
     ),
@@ -81,8 +80,8 @@ final roomApis = <ApiEntry>[
     description:
         '从服务器获取聊天室禁言列表（5.2.0 新增，返回成员 ID 到禁言时长的 Map）。iOS 原生不支持，返回错误码 111。',
     paramsTemplate: '{"roomId": "roomId", "pageNum": 1, "pageSize": 200}',
-    invoke: (p) => ChatClient.getInstance.chatRoomManager
-        .fetchChatRoomMuteListFromServer(
+    invoke: (p) =>
+        ChatClient.getInstance.chatRoomManager.fetchChatRoomMuteListFromServer(
       p['roomId'] as String,
       pageNum: p['pageNum'] as int? ?? 1,
       pageSize: p['pageSize'] as int? ?? 200,

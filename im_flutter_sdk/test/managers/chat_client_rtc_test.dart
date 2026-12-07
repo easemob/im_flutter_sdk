@@ -77,8 +77,9 @@ void main() {
         await ChatClient.getInstance.fetchUsersByRtcUids(<int>[12345, 67890]);
 
     expect(result, <int, String>{12345: 'user-a', 67890: 'user-b'});
-    _expectOnlyCall(recordingClient, 'fetchUsersByRtcUids',
-        <String, Object>{'rtcUids': <int>[12345, 67890]});
+    _expectOnlyCall(recordingClient, 'fetchUsersByRtcUids', <String, Object>{
+      'rtcUids': <int>[12345, 67890]
+    });
   });
 
   test('fetchRTCTokenInfo surfaces a native error', () async {

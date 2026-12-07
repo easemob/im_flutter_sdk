@@ -256,7 +256,9 @@ class AutoMode {
           http,
           base,
           '/$org/$app/chatgroups/$groupId/users',
-          {'usernames': [userId]},
+          {
+            'usernames': [userId]
+          },
           bearer: token,
         );
         final status = int.tryParse(addResp['status']!) ?? 0;

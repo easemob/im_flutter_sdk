@@ -489,7 +489,8 @@ class ChatClient {
         {'channelName': channelName},
       );
       ChatError.hasErrorFromResult(result);
-      return ChatRTCTokenInfo.fromJson(result[ChatMethodKeys.fetchRTCTokenInfo]);
+      return ChatRTCTokenInfo.fromJson(
+          result[ChatMethodKeys.fetchRTCTokenInfo]);
     } catch (e) {
       rethrow;
     }
