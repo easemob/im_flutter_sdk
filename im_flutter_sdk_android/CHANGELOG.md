@@ -4,7 +4,6 @@
 - Added the `getConnectionState` method channel, mapping the native `EMConnectionState` explicitly to the Dart `ChatConnectionState` indexes.
 - Mapped the `disconnectNotifyThreshold` option during initialization.
 - Message serialization now round-trips the ordered `bodies` list; multi-body messages are built with `EMMessage.createMultiBodySendMessage`.
-- Added the `fetchChatRoomMuteListFromServer` method channel, returning the full native map of muted member ID to mute duration in milliseconds that `fetchChatRoomMuteList` drops (HIM-24589).
 - Added the `fetchRTCTokenInfo` and `fetchUsersByRtcUids` method channels, bridging `asyncGetRTCTokenInfoWithChannelName` and `asyncGetUserIdsWithRTCUids` (HIM-24603).
 ## 5.1.0+1
 - The `Wrapper` fallback for unhandled methods now answers with `EMError.OPERATION_UNSUPPORTED` (111) instead of `notImplemented`.

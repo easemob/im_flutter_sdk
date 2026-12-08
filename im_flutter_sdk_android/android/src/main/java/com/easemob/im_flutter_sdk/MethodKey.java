@@ -155,8 +155,6 @@ public class MethodKey {
     static final String addChatRoomAdmin = "addChatRoomAdmin";
     static final String removeChatRoomAdmin = "removeChatRoomAdmin";
     static final String fetchChatRoomMuteList = "fetchChatRoomMuteList";
-    // 5.2.0
-    static final String fetchChatRoomMuteListFromServer = "fetchChatRoomMuteListFromServer";
     static final String removeChatRoomMembers = "removeChatRoomMembers";
     static final String blockChatRoomMembers = "blockChatRoomMembers";
     static final String unBlockChatRoomMembers = "unBlockChatRoomMembers";

@@ -174,9 +174,6 @@ class ChatMethodKeys {
   static const String addChatRoomAdmin = "addChatRoomAdmin";
   static const String removeChatRoomAdmin = "removeChatRoomAdmin";
   static const String fetchChatRoomMuteList = "fetchChatRoomMuteList";
-  // 5.2.0
-  static const String fetchChatRoomMuteListFromServer =
-      "fetchChatRoomMuteListFromServer";
   static const String removeChatRoomMembers = "removeChatRoomMembers";
   static const String blockChatRoomMembers = "blockChatRoomMembers";
   static const String unBlockChatRoomMembers = "unBlockChatRoomMembers";

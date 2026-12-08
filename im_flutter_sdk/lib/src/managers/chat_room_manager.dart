@@ -730,8 +730,7 @@ class ChatRoomManager {
   ///
   /// Param [pageSize] The number of muted members per page.
   ///
-  /// **Return** The muted member list. To get the mute durations as well,
-  /// see [fetchChatRoomMuteListFromServer].
+  /// **Return** The muted member list.
   ///
   /// **Throws** A description of the exception. See [ChatError].
   /// ~end
@@ -747,8 +746,7 @@ class ChatRoomManager {
   ///
   /// Param [pageSize] 每页返回的禁言成员数。
   ///
-  /// **Return** 返回的包含禁言成员 ID 列表。如需同时获取禁言时长，
-  /// 见 [fetchChatRoomMuteListFromServer]。
+  /// **Return** 返回的包含禁言成员 ID 列表。
   ///
   /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
   /// ~end
@@ -764,75 +762,6 @@ class ChatRoomManager {
           .callNativeMethod(ChatMethodKeys.fetchChatRoomMuteList, req);
       ChatError.hasErrorFromResult(result);
       return result[ChatMethodKeys.fetchChatRoomMuteList]?.cast<String>() ?? [];
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  // 5.2.0
-  /// ~english
-  /// Gets the list of members who are muted in the chat room from the server,
-  /// together with their mute durations.
-  ///
-  /// Only the chat room owner or admin can call this method.
-  ///
-  /// This method is not supported on iOS because the iOS native SDK provides
-  /// no chat room mute list API that returns mute durations; calling it on
-  /// iOS throws a [ChatError] with the "operation unsupported" code.
-  ///
-  /// Param [roomId] The chat room ID.
-  ///
-  /// Param [pageNum] The page number, starting from 1.
-  ///
-  /// Param [pageSize] The number of muted members per page. The value range
-  /// is [1,50].
-  ///
-  /// **Return** A map where the key is the ID of a muted member and the value
-  /// is the mute duration in milliseconds.
-  ///
-  /// **Throws** A description of the exception. See [ChatError].
-  /// ~end
-  ///
-  /// ~chinese
-  /// 从服务器获取聊天室禁言列表及禁言时长。
-  ///
-  /// 仅聊天室所有者和管理员可调用此方法。
-  ///
-  /// 该方法在 iOS 平台不支持，因为 iOS 原生 SDK 没有返回禁言时长的聊天室
-  /// 禁言列表接口；在 iOS 上调用会抛出"操作不支持"错误码的 [ChatError]。
-  ///
-  /// Param [roomId] 聊天室 ID。
-  ///
-  /// Param [pageNum] 当前页码，从 1 开始。
-  ///
-  /// Param [pageSize] 每页返回的禁言成员数。取值范围为 [1,50]。
-  ///
-  /// **Return** 返回的包含禁言成员 ID 及其禁言时长的 Map，其中 key 是禁言
-  /// 成员 ID，value 是禁言时长，单位为毫秒。
-  ///
-  /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
-  /// ~end
-  Future<Map<String, int>> fetchChatRoomMuteListFromServer(
-    String roomId, {
-    int pageNum = 1,
-    int pageSize = 200,
-  }) async {
-    try {
-      Map req = {"roomId": roomId, "pageNum": pageNum, "pageSize": pageSize};
-      Map result = await platform_interface.Client.instance.chatRoomManager
-          .callNativeMethod(
-              ChatMethodKeys.fetchChatRoomMuteListFromServer, req);
-      ChatError.hasErrorFromResult(result);
-      Map? tmpMap = result[ChatMethodKeys.fetchChatRoomMuteListFromServer];
-      Map<String, int> ret = {};
-      if (tmpMap != null) {
-        for (var item in tmpMap.entries) {
-          if (item.key is String && item.value is int) {
-            ret[item.key] = item.value;
-          }
-        }
-      }
-      return ret;
     } catch (e) {
       rethrow;
     }
