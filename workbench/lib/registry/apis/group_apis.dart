@@ -33,6 +33,17 @@ final groupApis = <ApiEntry>[
         .toJson(),
   ),
   ApiEntry(
+    name: 'ChatGroupManager.declineInvitation',
+    group: 'GroupManager',
+    description: '拒绝群组邀请；不传 reason 时受邀方无拒绝理由。',
+    paramsTemplate: '{"groupId": "yourGroupId", "inviter": "ownerId"}',
+    invoke: (p) => ChatClient.getInstance.groupManager.declineInvitation(
+      groupId: p['groupId'] as String,
+      inviter: p['inviter'] as String,
+      reason: p['reason'] as String?,
+    ),
+  ),
+  ApiEntry(
     name: 'ChatGroupManager.fetchMemberListFromServer',
     group: 'GroupManager',
     description: '分页读取服务端群成员列表。',

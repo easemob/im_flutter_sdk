@@ -1101,7 +1101,7 @@
             @"type":@"onGroupInvitationDeclined",
             @"groupId":aGroup.groupId,
             @"invitee":aInvitee,
-            @"reason":aReason
+            @"reason":aReason ?: [NSNull null]
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
                              arguments:map];
@@ -1160,7 +1160,7 @@
             @"type":@"onGroupRequestToJoinReceived",
             @"groupId":aGroup.groupId,
             @"applicant":aUsername,
-            @"reason":aReason
+            @"reason":aReason ?: [NSNull null]
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
                              arguments:map];
