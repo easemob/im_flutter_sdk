@@ -1,3 +1,18 @@
+## 5.2.2
+
+- Upgraded the iOS/Android native SDKs to 5.2.2.
+
+### New Features
+
+- Added `ChatRoomManager.fetchChatRoomMuteListFromServer` returning a `Map<String, int>` of muted member ID to mute expiration timestamp in milliseconds on both Android and iOS, aligned with `ChatGroupManager.fetchMuteListFromServer`; `fetchChatRoomMuteList` keeps returning the plain member ID list (HIM-24589).
+
+### Bug Fixes
+
+- iOS native SDK 5.2.2: fixed `getGroupNamecardWithGroupId` returning a stale namecard after it is unset or deleted — it now returns nil (HIM-24170).
+- iOS native SDK 5.2.2: fixed `getGroupSpecificationFromServerWithId` silently returning nil without an error for a dissolved group (HIM-24572).
+- iOS native SDK 5.2.2: reworked image message send preparation — attachments are staged per body under a per-message work directory, and image compression no longer moves the caller's file (HIM-24569).
+- Android native SDK 5.2.2: removed auto-login — `isAutoLogin()` is deprecated and always returns false; an unchanged push token is now re-uploaded on every login.
+
 ## 5.2.0
 
 - Upgraded the iOS/Android native SDKs to 5.2.0 and 5.2.1.

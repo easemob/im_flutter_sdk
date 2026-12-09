@@ -1,3 +1,7 @@
+## 5.2.2
+
+- Synchronized the federated package version to 5.2.2; the existing MethodChannel interface is unchanged.
+
 ## 5.2.0
 
 - Synchronized the federated package version to 5.2.0; the existing MethodChannel interface is unchanged.

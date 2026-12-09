@@ -47,7 +47,8 @@ void main() {
     await pumpEventQueue();
   }
 
-  test('onContactInvited delivers a null reason (invite without message)', () async {
+  test('onContactInvited delivers a null reason (invite without message)',
+      () async {
     await sendContactEvent(<String, Object?>{
       'type': 'onContactInvited',
       'userId': 'user-b',

@@ -1,3 +1,9 @@
+## 5.2.2
+
+- Upgraded the native dependency to 5.2.2.
+- Added the `fetchChatRoomMuteListFromServer` method channel, returning the full native map of muted member ID to mute expiration timestamp in milliseconds that `fetchChatRoomMuteList` drops (HIM-24589).
+- Native SDK 5.2.2: removed auto-login — `isAutoLogin()` is deprecated and always returns false; an unchanged push token is now re-uploaded on every login.
+
 ## 5.2.0
 
 - Upgraded the native dependency to 5.2.1.

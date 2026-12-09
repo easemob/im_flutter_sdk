@@ -1,3 +1,11 @@
+## 5.2.2
+
+- Upgraded both CocoaPods and SPM native dependencies to 5.2.2.
+- Added the `fetchChatRoomMuteListFromServer` method channel, bridging the new native `fetchChatroomMuteListFromServerWithId:pageNumber:pageSize:completion:` which returns muted member IDs with their mute expiration timestamps in milliseconds (HIM-24590).
+- Native SDK 5.2.2: fixed `getGroupNamecardWithGroupId:userId:` returning a stale namecard after it is unset or deleted — it now returns nil (HIM-24170).
+- Native SDK 5.2.2: fixed `getGroupSpecificationFromServerWithId` silently returning nil without an error for a dissolved group (HIM-24572).
+- Native SDK 5.2.2: reworked image message send preparation — attachments are staged per body under a per-message work directory, and image compression no longer moves the caller's file (HIM-24569).
+
 ## 5.2.0
 
 - Upgraded both CocoaPods and SPM native dependencies to 5.2.0.

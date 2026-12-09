@@ -26,6 +26,7 @@ final class RecordingClient extends Client {
       _RecordingPresenceManager(this);
   late final _RecordingManager _conversation =
       _RecordingManager(this, 'conversation');
+  late final _RecordingManager _chatRoom = _RecordingManager(this, 'chatRoom');
 
   @override
   ChatManager get chatManager => _chat;
@@ -35,6 +36,9 @@ final class RecordingClient extends Client {
 
   @override
   ConversationManager get conversationManager => _conversation;
+
+  @override
+  ChatRoomManager get chatRoomManager => _chatRoom;
 
   @override
   Future<dynamic> callNativeMethod(String method, [dynamic params]) {
@@ -48,7 +52,7 @@ final class RecordingClient extends Client {
 }
 
 final class _RecordingManager extends ChatManager
-    implements ConversationManager {
+    implements ConversationManager, ChatRoomManager {
   _RecordingManager(this.client, this.managerName);
 
   final RecordingClient client;

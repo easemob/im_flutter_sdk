@@ -113,12 +113,17 @@ void registerChatRoomCases({
   // Test: In a fresh room, mute and unmute the peer, then mute and unmute all
   // members, reading the mute list and server detail after each step.
   // Expected: The mute list contains the peer only while muted; the room-level
-  // isAllMemberMuted flag follows the mute-all calls.
+  // isAllMemberMuted flag follows the mute-all calls. On both platforms the
+  // 5.2.2 fetchChatRoomMuteListFromServer also reports a positive mute
+  // expiration timestamp for the muted peer.
   ciTestWidgets('FL-ROOM-004 positive mutes members and all room members',
       (_) async {
     final room = await prepareRoom('FL-ROOM-004');
     await manager.muteChatRoomMembers(room.id, [peerId], duration: 600000);
     expect(await manager.fetchChatRoomMuteList(room.id), contains(peerId));
+    final muteMap = await manager.fetchChatRoomMuteListFromServer(room.id);
+    expect(muteMap.keys, contains(peerId));
+    expect(muteMap[peerId], greaterThan(0));
     await manager.unMuteChatRoomMembers(room.id, [peerId]);
     expect(
         await manager.fetchChatRoomMuteList(room.id), isNot(contains(peerId)));
