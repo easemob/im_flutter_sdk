@@ -109,6 +109,13 @@
     // 4.25.0
     options.enableChatroomConversation = [aJson[@"enableChatroomConversation"] boolValue];
     options.autoLoadConversations = [aJson[@"autoLoadConversations"] boolValue];
+    // 4.27.0
+    if (aJson[@"useAgoraChatDomain"] && ![aJson[@"useAgoraChatDomain"] isKindOfClass:[NSNull class]]) {
+        options.useAgoraChatDomain = [aJson[@"useAgoraChatDomain"] boolValue];
+    }
+    if (aJson[@"disconnectNotifyThreshold"] && ![aJson[@"disconnectNotifyThreshold"] isKindOfClass:[NSNull class]]) {
+        options.disconnectNotifyThreshold = [aJson[@"disconnectNotifyThreshold"] integerValue];
+    }
     // The certificate names are initialization options: the native SDK reads them when a device
     // token is bound, and an empty certificate name makes the binding fail with
     // EMErrorUserIllegalArgument. Precedence is: a non-empty notifierName passed to

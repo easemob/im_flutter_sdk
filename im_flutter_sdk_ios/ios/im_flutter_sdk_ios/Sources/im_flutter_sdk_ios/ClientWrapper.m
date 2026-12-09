@@ -163,6 +163,11 @@ static NSString *const disableIosEnterBackground = @"disableIosEnterBackground";
               channelName:call.method
                    result:result];
     }
+    else if ([ChatGetConnectionState isEqualToString:call.method]) {
+        [self getConnectionState:call.arguments
+                     channelName:call.method
+                          result:result];
+    }
     else if ([ChatRenewToken isEqualToString:call.method]){
         [self renewToken:call.arguments
              channelName:call.method
@@ -575,6 +580,27 @@ static NSString *const disableIosEnterBackground = @"disableIosEnterBackground";
                   channelName:aChannelName
                         error:nil
                        object:@(EMClient.sharedClient.isConnected)];
+}
+
+- (void)getConnectionState:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result {
+    // Map iOS EMConnectionState (0=Connected, 1=Disconnected, 2=Connecting) to C++/Dart contract (0=disconnected, 1=connecting, 2=connected).
+    NSInteger code = 0;
+    switch (EMClient.sharedClient.connectionState) {
+        case EMConnectionConnecting:
+            code = 1;
+            break;
+        case EMConnectionConnected:
+            code = 2;
+            break;
+        case EMConnectionDisconnected:
+        default:
+            code = 0;
+            break;
+    }
+    [self wrapperCallBack:result
+                  channelName:aChannelName
+                        error:nil
+                       object:@(code)];
 }
 
 - (void)renewToken:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result{

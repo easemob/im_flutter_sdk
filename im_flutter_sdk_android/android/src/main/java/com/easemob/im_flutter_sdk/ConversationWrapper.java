@@ -59,6 +59,9 @@ public class ConversationWrapper extends Wrapper implements MethodCallHandler{
             else if (MethodKey.markAllMessagesAsRead.equals(call.method)) {
                 markAllMessagesAsRead(param, call.method, result);
             }
+            else if (MethodKey.markMessagesAsReadWithTimestamp.equals(call.method)) {
+                markMessagesAsReadWithTimestamp(param, call.method, result);
+            }
             else if (MethodKey.markMessageAsRead.equals(call.method)) {
                 markMessageAsRead(param, call.method, result);
             }
@@ -157,6 +160,16 @@ public class ConversationWrapper extends Wrapper implements MethodCallHandler{
             EMConversation conversation = conversationParams.getConversation();
             conversation.markAllMessagesAsRead();
             onSuccess(result, channelName, true);
+        });
+    }
+
+    private void markMessagesAsReadWithTimestamp(JSONObject params, String channelName, Result result) throws JSONException {
+        ConversationParams conversationParams = new ConversationParams(params);
+        long timestamp = params.getLong("timestamp");
+        asyncRunnable(() -> {
+            EMConversation conversation = conversationParams.getConversation();
+            boolean ok = conversation.markMessagesAsReadWithTimestamp(timestamp);
+            onSuccess(result, channelName, ok);
         });
     }
 

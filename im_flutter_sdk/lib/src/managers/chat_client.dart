@@ -451,6 +451,34 @@ class ChatClient {
   }
 
   /// ~english
+  /// Gets the current connection state between the SDK and the chat server.
+  ///
+  /// **Return** The current [ChatConnectionState].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 获取 SDK 与聊天服务器当前的连接状态。
+  ///
+  /// **Return** 当前连接状态 [ChatConnectionState]（未连接 / 正在连接 / 已连接）。
+  /// ~end
+  Future<ChatConnectionState> getConnectionState() async {
+    try {
+      Map result = await platform_interface.Client.instance.callNativeMethod(
+        ChatMethodKeys.getConnectionState,
+      );
+      ChatError.hasErrorFromResult(result);
+      // Native wrappers normalize connection state to 0=disconnected, 1=connecting, 2=connected.
+      final int state = result[ChatMethodKeys.getConnectionState] as int? ?? 0;
+      if (state >= 0 && state < ChatConnectionState.values.length) {
+        return ChatConnectionState.values[state];
+      }
+      return ChatConnectionState.disconnected;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
   /// Checks whether the user has logged in before and did not log out.
   ///
   /// If you need to check whether the SDK is connected to the server, please use [isConnected].

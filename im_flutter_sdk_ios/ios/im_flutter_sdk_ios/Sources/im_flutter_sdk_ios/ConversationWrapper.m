@@ -60,6 +60,10 @@
         [self markAllMessagesAsRead:call.arguments
                         channelName:call.method
                              result:result];
+    } else if ([ChatMarkMsgsAsReadWithTimestamp isEqualToString:call.method]) {
+        [self markMessagesAsReadWithTimestamp:call.arguments
+                                  channelName:call.method
+                                       result:result];
     } else if ([ChatMarkMsgAsRead isEqualToString:call.method]) {
         [self markMessageAsRead:call.arguments
                     channelName:call.method
@@ -268,6 +272,24 @@
                       channelName:aChannelName
                             error:error
                            object:@(!error)];
+    }];
+}
+
+- (void)markMessagesAsReadWithTimestamp:(NSDictionary *)param
+                            channelName:(NSString *)aChannelName
+                                 result:(FlutterResult)result
+{
+    __weak typeof(self) weakSelf = self;
+    long long timestamp = [param[@"timestamp"] longLongValue];
+    [self getConversationWithParam:param
+                        completion:^(EMConversation *conversation) {
+        [conversation markMessagesAsReadWithTimestamp:timestamp
+                                           completion:^(EMError * _Nullable aError) {
+            [weakSelf wrapperCallBack:result
+                          channelName:aChannelName
+                                error:aError
+                               object:@(!aError)];
+        }];
     }];
 }
 

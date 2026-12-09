@@ -20,6 +20,7 @@ class ChatMethodKeys {
   static const String getCurrentDeviceId = "getCurrentDeviceId";
   static const String isLoggedInBefore = "isLoggedInBefore";
   static const String isConnected = "isConnected";
+  static const String getConnectionState = "getConnectionState";
 
   /// ChatClient listener
   static const String onMultiDeviceGroupEvent = "onMultiDeviceGroupEvent";
@@ -161,6 +162,8 @@ class ChatMethodKeys {
   /// ChatConversation method
   static const String getUnreadMsgCount = "getUnreadMsgCount";
   static const String markAllMessagesAsRead = "markAllMessagesAsRead";
+  static const String markMessagesAsReadWithTimestamp =
+      "markMessagesAsReadWithTimestamp";
   static const String markMessageAsRead = "markMessageAsRead";
   static const String syncConversationExt = "syncConversationExt";
   static const String removeMessage = "removeMessage";

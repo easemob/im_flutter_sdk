@@ -21,6 +21,7 @@ public class MethodKey {
     static final String getCurrentDeviceId = "getCurrentDeviceId";
     static final String isLoggedInBefore = "isLoggedInBefore";
     static final String isConnected = "isConnected";
+    static final String getConnectionState = "getConnectionState";
 
     static final String onConnected = "onConnected";
     static final String onDisconnected = "onDisconnected";
@@ -135,6 +136,7 @@ public class MethodKey {
     /// EMConversation
     static final String getUnreadMsgCount = "getUnreadMsgCount";
     static final String markAllMessagesAsRead = "markAllMessagesAsRead";
+    static final String markMessagesAsReadWithTimestamp = "markMessagesAsReadWithTimestamp";
     static final String markMessageAsRead = "markMessageAsRead";
     static final String syncConversationExt = "syncConversationExt";
     static final String removeMessage = "removeMessage";

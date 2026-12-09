@@ -127,6 +127,9 @@ public class ClientWrapper extends Wrapper implements MethodCallHandler {
             else if (MethodKey.isConnected.equals(call.method)) {
                 isConnected(param, call.method, result);
             }
+            else if (MethodKey.getConnectionState.equals(call.method)) {
+                getConnectionState(param, call.method, result);
+            }
             else if (MethodKey.renewToken.equals(call.method)){
                 renewToken(param, call.method, result);
             } else if (MethodKey.startCallback.equals(call.method)) {
@@ -303,6 +306,20 @@ public class ClientWrapper extends Wrapper implements MethodCallHandler {
 
     private void isConnected(JSONObject param, String channelName, Result result) throws JSONException{
         asyncRunnable(()-> onSuccess(result, channelName, EMClient.getInstance().isConnected()));
+    }
+
+    private void getConnectionState(JSONObject param, String channelName, Result result) throws JSONException {
+        asyncRunnable(() -> {
+            // Map native EMConnectionState explicitly to 0=DISCONNECTED, 1=CONNECTING, 2=CONNECTED.
+            com.hyphenate.chat.EMConnectionState state = EMClient.getInstance().getConnectionState();
+            int code = 0;
+            if (state == com.hyphenate.chat.EMConnectionState.CONNECTING) {
+                code = 1;
+            } else if (state == com.hyphenate.chat.EMConnectionState.CONNECTED) {
+                code = 2;
+            }
+            onSuccess(result, channelName, code);
+        });
     }
 
     private void uploadLog(JSONObject param, String channelName, Result result) throws JSONException {

@@ -515,6 +515,34 @@ class ChatOptions {
   final bool enableChatroomConversation;
 
   /// ~english
+  /// Whether to use the AgoraChat independent domain for DNS and REST requests.
+  ///
+  /// - `true`: Use the AgoraChat independent domain.
+  /// - (Default) `false`: Use the default domain.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 是否使用 AgoraChat 独立域名。
+  ///
+  /// - `true`：使用 AgoraChat 独立域名；
+  /// - （默认）`false`：使用默认域名。
+  /// ~end
+  final bool useAgoraChatDomain;
+
+  /// ~english
+  /// The disconnect notification smoothing threshold in seconds.
+  ///
+  /// Default is `10`. Setting a value <= 0 disables smoothing and triggers disconnect callbacks immediately.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 断开连接通知的防抖时间阈值（单位：秒）。
+  ///
+  /// 默认值为 `10`。设置小于等于 0 将关闭防抖，断开时立即回调断连通知。
+  /// ~end
+  final int disconnectNotifyThreshold;
+
+  /// ~english
   /// Whether to automatically load the conversation list from the local database during initialization.
   ///
   /// - (Default) `true`: Yes.
@@ -926,6 +954,8 @@ class ChatOptions {
     String? pushKitCertName,
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
+    bool useAgoraChatDomain = false,
+    int disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
   }) : this._(
           appId: appId,
@@ -967,6 +997,8 @@ class ChatOptions {
           pushKitCertName: pushKitCertName,
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
+          useAgoraChatDomain: useAgoraChatDomain,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
           extSettings: extSettings,
         );
 
@@ -1223,6 +1255,8 @@ class ChatOptions {
     String? pushKitCertName,
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
+    bool useAgoraChatDomain = false,
+    int disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
   }) : this._(
           appKey: appKey,
@@ -1264,6 +1298,8 @@ class ChatOptions {
           pushKitCertName: pushKitCertName,
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
+          useAgoraChatDomain: useAgoraChatDomain,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
           extSettings: extSettings,
         );
 
@@ -1522,6 +1558,8 @@ class ChatOptions {
     String? pushKitCertName,
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
+    bool useAgoraChatDomain = false,
+    int disconnectNotifyThreshold = 10,
   }) : this._(
           appKey: appKey,
           autoLogin: autoLogin,
@@ -1562,6 +1600,8 @@ class ChatOptions {
           pushKitCertName: pushKitCertName,
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
+          useAgoraChatDomain: useAgoraChatDomain,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
         );
 
   ChatOptions._({
@@ -1604,6 +1644,8 @@ class ChatOptions {
     this.pushKitCertName,
     this.enableChatroomConversation = false,
     this.autoLoadConversations = true,
+    this.useAgoraChatDomain = false,
+    this.disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
     ChatPushConfig? pushConfig,
   })  : _extSettings = extSettings,
@@ -1670,6 +1712,10 @@ class ChatOptions {
     data.putIfNotNull('autoLoadConversations', autoLoadConversations);
     data.putIfNotNull('apnsCertName', apnsCertName);
     data.putIfNotNull('pushKitCertName', pushKitCertName);
+
+    // 4.27.0
+    data.putIfNotNull('useAgoraChatDomain', useAgoraChatDomain);
+    data.putIfNotNull('disconnectNotifyThreshold', disconnectNotifyThreshold);
 
     return data;
   }
@@ -1752,6 +1798,8 @@ class ChatOptions {
       ntpServers: ntpServers,
       enableChatroomConversation: enableChatroomConversation,
       autoLoadConversations: autoLoadConversations,
+      useAgoraChatDomain: useAgoraChatDomain,
+      disconnectNotifyThreshold: disconnectNotifyThreshold,
       extSettings: extSettings ?? _extSettings,
       pushConfig: _pushConfig,
     );

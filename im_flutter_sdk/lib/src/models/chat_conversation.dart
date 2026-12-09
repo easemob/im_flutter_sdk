@@ -348,6 +348,39 @@ class ChatConversation {
   }
 
   /// ~english
+  /// Marks all received unread messages whose timestamp is not later than [timestamp] as read locally.
+  ///
+  /// This is a local operation and does not send read receipts to the server.
+  ///
+  /// Param [timestamp] The Unix timestamp in milliseconds (inclusive).
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 将时间戳不晚于 [timestamp]（含边界）的本地未读接收消息标记为已读。
+  ///
+  /// 该操作仅更新本地数据库与未读数，不向服务端发送已读回执。
+  ///
+  /// Param [timestamp] Unix 毫秒时间戳（含边界）。
+  ///
+  /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
+  /// ~end
+  Future<void> markMessagesAsReadWithTimestamp(int timestamp) async {
+    try {
+      // Attach timestamp to the conversation payload before invoking native bridge.
+      Map req = _toJson();
+      req.putIfNotNull('timestamp', timestamp);
+      Map result = await platform_interface.Client.instance.conversationManager
+          .callNativeMethod(
+              ChatMethodKeys.markMessagesAsReadWithTimestamp, req);
+      ChatError.hasErrorFromResult(result);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
   /// Inserts a message to a conversation in the local database and the SDK will automatically update the last message.
   ///
   /// Make sure you set the conversation ID as that of the conversation where you want to insert the message.

@@ -177,6 +177,13 @@ class OptionsHelper {
         if (json.has("autoLoadConversations")) {
             options.setAutoLoadAllConversations(json.getBoolean("autoLoadConversations"));
         }
+        // 4.27.0
+        if (json.has("useAgoraChatDomain")) {
+            options.setUseAgoraChatDomain(json.getBoolean("useAgoraChatDomain"));
+        }
+        if (json.has("disconnectNotifyThreshold")) {
+            options.setDisconnectNotifyThreshold(json.getInt("disconnectNotifyThreshold"));
+        }
         return options;
 
     }
