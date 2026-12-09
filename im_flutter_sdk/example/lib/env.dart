@@ -8,11 +8,13 @@ const Map<String, Object?> environment = <String, Object?>{
   "accounts": <Object?>[
     <String, Object?>{
       "id": "zuoyu01",
-      "token": "YWMtfn3gxOh9EfGwGinIbiUkmWOE8DausEZYrzT2OfjZvQvIrwqQeQgR8YhsH1Mz3zKMAwMAAAGiEK0h6QABUYCulQwGXsHf2MN9Jqsaya6C4GV-SItChcqhZSoD1r5q1g",
+      "token":
+          "YWMtfn3gxOh9EfGwGinIbiUkmWOE8DausEZYrzT2OfjZvQvIrwqQeQgR8YhsH1Mz3zKMAwMAAAGiEK0h6QABUYCulQwGXsHf2MN9Jqsaya6C4GV-SItChcqhZSoD1r5q1g",
     },
     <String, Object?>{
       "id": "zuoyu02",
-      "token": "YWMtfoSNDOh9EfG0NenEmOUrZ2OE8DausEZYrzT2OfjZvQvQNcTAeQgR8YV-A15pOcjdAwMAAAGiEK0iFAABUYBlHZ1cSV6gOkhDRtqILQ8kSpfiwdutnuv5AGvGGSlhGQ",
+      "token":
+          "YWMtfoSNDOh9EfG0NenEmOUrZ2OE8DausEZYrzT2OfjZvQvQNcTAeQgR8YV-A15pOcjdAwMAAAGiEK0iFAABUYBlHZ1cSV6gOkhDRtqILQ8kSpfiwdutnuv5AGvGGSlhGQ",
     },
   ],
   "groups": <Object?>[

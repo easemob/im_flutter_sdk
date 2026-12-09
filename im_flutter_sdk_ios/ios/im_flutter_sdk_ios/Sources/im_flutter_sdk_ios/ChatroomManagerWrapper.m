@@ -77,6 +77,12 @@
                                 channelName:call.method
                                      result:result];
     }
+    else if ([ChatFetchChatroomMuteListFromServer isEqualToString:call.method]) {
+        // 5.2.2
+        [self fetchChatroomMuteListFromServer:call.arguments
+                                  channelName:call.method
+                                       result:result];
+    }
     else if ([ChatFetchChatroomAnnouncement isEqualToString:call.method]) {
         [self fetchChatroomAnnouncement:call.arguments
                             channelName:call.method
@@ -302,9 +308,9 @@
 }
 
 - (void)getChatroomMuteListFromServer:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result {
-    
+
     __weak typeof(self) weakSelf = self;
-    
+
     NSString *chatroomId = param[@"roomId"];
     NSInteger pageNumber = [param[@"pageNum"] integerValue];
     NSInteger pageSize = [param[@"pageSize"] integerValue];
@@ -317,6 +323,27 @@
                       channelName:aChannelName
                             error:aError
                            object:aList];
+    }];
+}
+
+// 5.2.2: unlike getChatroomMuteListFromServer, which returns only the member
+// IDs, this returns the muted member IDs with their mute expiration timestamps.
+- (void)fetchChatroomMuteListFromServer:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result {
+
+    __weak typeof(self) weakSelf = self;
+
+    NSString *chatroomId = param[@"roomId"];
+    NSInteger pageNumber = [param[@"pageNum"] integerValue];
+    NSInteger pageSize = [param[@"pageSize"] integerValue];
+    [EMClient.sharedClient.roomManager fetchChatroomMuteListFromServerWithId:chatroomId
+                                                                  pageNumber:pageNumber
+                                                                    pageSize:pageSize
+                                                                  completion:^(NSDictionary<NSString *,NSNumber *> *aDict, EMError *aError)
+    {
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:aError
+                           object:aDict];
     }];
 }
 

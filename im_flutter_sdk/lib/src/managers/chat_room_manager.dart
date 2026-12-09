@@ -730,7 +730,8 @@ class ChatRoomManager {
   ///
   /// Param [pageSize] The number of muted members per page.
   ///
-  /// **Return** The muted member list.
+  /// **Return** The muted member list. To get the mute expiration timestamps
+  /// as well, see [fetchChatRoomMuteListFromServer].
   ///
   /// **Throws** A description of the exception. See [ChatError].
   /// ~end
@@ -746,7 +747,8 @@ class ChatRoomManager {
   ///
   /// Param [pageSize] 每页返回的禁言成员数。
   ///
-  /// **Return** 返回的包含禁言成员 ID 列表。
+  /// **Return** 返回的包含禁言成员 ID 列表。如需同时获取禁言到期时间戳，
+  /// 见 [fetchChatRoomMuteListFromServer]。
   ///
   /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
   /// ~end
@@ -762,6 +764,68 @@ class ChatRoomManager {
           .callNativeMethod(ChatMethodKeys.fetchChatRoomMuteList, req);
       ChatError.hasErrorFromResult(result);
       return result[ChatMethodKeys.fetchChatRoomMuteList]?.cast<String>() ?? [];
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // 5.2.2
+  /// ~english
+  /// Gets the list of members who are muted in the chat room from the server,
+  /// together with their mute expiration timestamps.
+  ///
+  /// Only the chat room owner or admin can call this method.
+  ///
+  /// Param [roomId] The chat room ID.
+  ///
+  /// Param [pageNum] The page number, starting from 1.
+  ///
+  /// Param [pageSize] The number of muted members per page. The value range
+  /// is [1,50].
+  ///
+  /// **Return** A map where the key is the ID of a muted member and the value
+  /// is the mute expiration timestamp in milliseconds.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 从服务器获取聊天室禁言列表及禁言到期时间戳。
+  ///
+  /// 仅聊天室所有者和管理员可调用此方法。
+  ///
+  /// Param [roomId] 聊天室 ID。
+  ///
+  /// Param [pageNum] 当前页码，从 1 开始。
+  ///
+  /// Param [pageSize] 每页返回的禁言成员数。取值范围为 [1,50]。
+  ///
+  /// **Return** 返回的包含禁言成员 ID 及其禁言到期时间戳的 Map，其中 key 是
+  /// 禁言成员 ID，value 是禁言到期时间戳，单位为毫秒。
+  ///
+  /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
+  /// ~end
+  Future<Map<String, int>> fetchChatRoomMuteListFromServer(
+    String roomId, {
+    int pageNum = 1,
+    int pageSize = 200,
+  }) async {
+    try {
+      Map req = {"roomId": roomId, "pageNum": pageNum, "pageSize": pageSize};
+      Map result = await platform_interface.Client.instance.chatRoomManager
+          .callNativeMethod(
+              ChatMethodKeys.fetchChatRoomMuteListFromServer, req);
+      ChatError.hasErrorFromResult(result);
+      Map? tmpMap = result[ChatMethodKeys.fetchChatRoomMuteListFromServer];
+      Map<String, int> ret = {};
+      if (tmpMap != null) {
+        for (var item in tmpMap.entries) {
+          if (item.key is String && item.value is int) {
+            ret[item.key] = item.value;
+          }
+        }
+      }
+      return ret;
     } catch (e) {
       rethrow;
     }

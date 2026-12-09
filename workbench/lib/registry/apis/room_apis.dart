@@ -74,20 +74,16 @@ final roomApis = <ApiEntry>[
       pageSize: p['pageSize'] as int? ?? 200,
     ),
   ),
-  // HIM-24589: fetchChatRoomMuteListFromServer is hidden in 5.2.0 because the
-  // iOS native SDK has no chat room mute list API returning durations, so the
-  // platforms are not aligned. Re-expose in 5.2.1 if iOS catches up.
-  // ApiEntry(
-  //   name: 'ChatRoomManager.fetchChatRoomMuteListFromServer',
-  //   group: 'ChatRoomManager',
-  //   description:
-  //       '从服务器获取聊天室禁言列表（5.2.0 新增，返回成员 ID 到禁言时长的 Map）。iOS 原生不支持，返回错误码 111。',
-  //   paramsTemplate: '{"roomId": "roomId", "pageNum": 1, "pageSize": 200}',
-  //   invoke: (p) =>
-  //       ChatClient.getInstance.chatRoomManager.fetchChatRoomMuteListFromServer(
-  //     p['roomId'] as String,
-  //     pageNum: p['pageNum'] as int? ?? 1,
-  //     pageSize: p['pageSize'] as int? ?? 200,
-  //   ),
-  // ),
+  ApiEntry(
+    name: 'ChatRoomManager.fetchChatRoomMuteListFromServer',
+    group: 'ChatRoomManager',
+    description: '从服务器获取聊天室禁言列表（5.2.2 新增，返回成员 ID 到禁言到期时间戳（毫秒）的 Map）。',
+    paramsTemplate: '{"roomId": "roomId", "pageNum": 1, "pageSize": 200}',
+    invoke: (p) =>
+        ChatClient.getInstance.chatRoomManager.fetchChatRoomMuteListFromServer(
+      p['roomId'] as String,
+      pageNum: p['pageNum'] as int? ?? 1,
+      pageSize: p['pageSize'] as int? ?? 200,
+    ),
+  ),
 ];

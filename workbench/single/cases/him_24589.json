@@ -1,0 +1,61 @@
+{
+ "_comment": "HIM-24589: fetchChatRoomMuteList only returned member IDs while the native APIs provide mute expiration timestamps that the wrapper discarded. Mutes a member as the room owner, asserts the new fetchChatRoomMuteListFromServer returns the member with a positive mute expiration timestamp, then unmutes for cleanup. Android and iOS both supported since 5.2.2 (iOS native API added in HIM-24590).",
+ "init": {
+  "dataSyncType": 6,
+  "autoLoadConversations": true,
+  "enableChatroomConversation": false,
+  "enableUserInfo": false,
+  "debugMode": true
+ },
+ "steps": [
+  {
+   "api": "ChatRoomManager.joinChatRoom",
+   "id": "join_room",
+   "params": {
+    "roomId": "$config.rooms.0.id"
+   },
+   "expect": {
+    "success": true
+   }
+  },
+  {
+   "api": "ChatRoomManager.muteChatRoomMembers",
+   "id": "mute_member",
+   "params": {
+    "roomId": "$config.rooms.0.id",
+    "muteMembers": ["$config.accounts.1.id"],
+    "duration": 600000
+   },
+   "expect": {
+    "success": true
+   }
+  },
+  {
+   "api": "ChatRoomManager.fetchChatRoomMuteListFromServer",
+   "id": "fetch_mute_durations",
+   "params": {
+    "roomId": "$config.rooms.0.id"
+   },
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "$config.accounts.1.id",
+      "gte": 1
+     }
+    ]
+   }
+  },
+  {
+   "api": "ChatRoomManager.unMuteChatRoomMembers",
+   "id": "unmute_member",
+   "params": {
+    "roomId": "$config.rooms.0.id",
+    "unMuteMembers": ["$config.accounts.1.id"]
+   },
+   "expect": {
+    "success": true
+   }
+  }
+ ]
+}

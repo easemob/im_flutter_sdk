@@ -68,6 +68,9 @@ public class ChatRoomManagerWrapper extends Wrapper implements MethodChannel.Met
                 removeChatRoomAdmin(param, call.method, result);
             } else if (MethodKey.fetchChatRoomMuteList.equals(call.method)) {
                 fetchChatRoomMuteList(param, call.method, result);
+            } else if (MethodKey.fetchChatRoomMuteListFromServer.equals(call.method)) {
+                // 5.2.2
+                fetchChatRoomMuteListFromServer(param, call.method, result);
             } else if (MethodKey.removeChatRoomMembers.equals(call.method)) {
                 removeChatRoomMembers(param, call.method, result);
             } else if (MethodKey.blockChatRoomMembers.equals(call.method)) {
@@ -321,6 +324,24 @@ public class ChatRoomManagerWrapper extends Wrapper implements MethodChannel.Met
             try {
                 Map map = EMClient.getInstance().chatroomManager().fetchChatRoomMuteList(roomId, pageNum, pageSize);
                 onSuccess(result, channelName, map.keySet().toArray());
+            } catch (HyphenateException e) {
+                onError(result, e);
+            }
+        });
+    }
+
+    // 5.2.2: unlike fetchChatRoomMuteList, which returns only the member IDs,
+    // this returns the full map of muted member ID to mute expiration timestamp in milliseconds.
+    private void fetchChatRoomMuteListFromServer(JSONObject param, String channelName, MethodChannel.Result result)
+            throws JSONException {
+        String roomId = param.getString("roomId");
+        int pageNum = param.getInt("pageNum");
+        int pageSize = param.getInt("pageSize");
+
+        asyncRunnable(() -> {
+            try {
+                Map<String, Long> map = EMClient.getInstance().chatroomManager().fetchChatRoomMuteList(roomId, pageNum, pageSize);
+                onSuccess(result, channelName, map);
             } catch (HyphenateException e) {
                 onError(result, e);
             }

@@ -177,6 +177,9 @@ static NSString *const ChatChangeChatRoomOwner = @"changeChatRoomOwner";
 static NSString *const ChatChatRoomAddAdmin = @"addChatRoomAdmin";
 static NSString *const ChatChatRoomRemoveAdmin = @"removeChatRoomAdmin";
 static NSString *const ChatGetChatroomMuteListFromServer = @"fetchChatRoomMuteList";
+// 5.2.2: routes to the native fetchChatroomMuteListFromServerWithId:pageNumber:pageSize:completion:,
+// which returns the muted member IDs with their mute expiration timestamps (HIM-24590).
+static NSString *const ChatFetchChatroomMuteListFromServer = @"fetchChatRoomMuteListFromServer";
 static NSString *const ChatChatRoomRemoveMembers = @"removeChatRoomMembers";
 static NSString *const ChatChatRoomBlockMembers = @"blockChatRoomMembers";
 static NSString *const ChatChatRoomUnblockMembers = @"unBlockChatRoomMembers";
