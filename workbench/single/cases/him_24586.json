@@ -1,0 +1,58 @@
+{
+ "_comment": "HIM-24586（仅 Android 运行）: iOS didJoinGroup (onAutoAcceptInvitationFromGroup) wrote the invite message under the message key while Dart reads inviteMessage, so the event always delivered a null inviteMessage. zuoyu02 logs in, is force-added to the configured group through the REST API (single device has no second client), and the auto-accept invitation event is asserted. REST 强制拉人没有邀请文案，inviteMessage 为 \"\"；用 equals \"\" 固定键正确性（旧代码该键为 null 或事件被 TypeError 吞掉，用例都会失败）。iOS 原生 SDK 对 REST DIRECT_JOINED 不触发 didJoinGroup 回调（设备日志只有 group already in mMyGroup），iOS 接收路径由 Dart 契约测试覆盖；groupInvitationDidReceive 的 reason 键路径同样需要第二客户端，亦由契约测试覆盖。末尾 leaveGroup 清理，保证可重复运行。",
+ "init": {
+  "dataSyncType": 6,
+  "autoLoadConversations": true,
+  "enableChatroomConversation": false,
+  "enableUserInfo": false,
+  "debugMode": true
+ },
+ "login": {
+  "userId": "$config.accounts.1.id",
+  "token": "$config.accounts.1.token"
+ },
+ "steps": [
+  {
+   "restAddGroupMember": {
+    "groupId": "$config.groups.0.id",
+    "userId": "$config.accounts.1.id"
+   },
+   "id": "force_add",
+   "expect": {
+    "success": true
+   }
+  },
+  {
+   "event": "ChatGroupEventHandler.onAutoAcceptInvitationFromGroup",
+   "id": "auto_accept_event",
+   "timeoutMs": 15000,
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "groupId",
+      "equals": "$config.groups.0.id"
+     },
+     {
+      "path": "inviter",
+      "notEmpty": true
+     },
+     {
+      "path": "inviteMessage",
+      "equals": ""
+     }
+    ]
+   }
+  },
+  {
+   "api": "ChatGroupManager.leaveGroup",
+   "id": "cleanup",
+   "params": {
+    "groupId": "$config.groups.0.id"
+   },
+   "expect": {
+    "success": true
+   }
+  }
+ ]
+}

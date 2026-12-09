@@ -344,11 +344,21 @@
 
 - (void)getGroupWithId:(NSDictionary *)param channelName:(NSString *)aChannelName result:(FlutterResult)result {
     __weak typeof(self) weakSelf = self;
-    EMGroup *group = [EMGroup groupWithId:param[@"groupId"]];
+    // HIM-24584: [EMGroup groupWithId:] creates a shell instance when the
+    // group is not cached; read the local joined groups instead so a missing
+    // group answers nil and Dart returns null.
+    NSString *groupId = param[@"groupId"];
+    EMGroup *targetGroup = nil;
+    for (EMGroup *group in [EMClient.sharedClient.groupManager getJoinedGroups]) {
+        if ([group.groupId isEqualToString:groupId]) {
+            targetGroup = group;
+            break;
+        }
+    }
     [weakSelf wrapperCallBack:result
                   channelName:aChannelName
                         error:nil
-                       object:[group toJson]];
+                       object:[targetGroup toJson]];
 }
 
 
@@ -1055,7 +1065,7 @@
             @"groupId":aGroupId,
             @"groupName": aGroupName,
             @"inviter":aInviter,
-            @"message":aMessage
+            @"reason":aMessage ?: [NSNull null]
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
                              arguments:map];
@@ -1091,7 +1101,7 @@
             @"type":@"onGroupInvitationDeclined",
             @"groupId":aGroup.groupId,
             @"invitee":aInvitee,
-            @"reason":aReason
+            @"reason":aReason ?: [NSNull null]
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
                              arguments:map];
@@ -1108,7 +1118,7 @@
         NSDictionary *map = @{
             @"type":@"onGroupAutoAcceptInvitation",
             @"groupId":aGroup.groupId,
-            @"message":aMessage,
+            @"inviteMessage":aMessage ?: [NSNull null],
             @"inviter":aInviter
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
@@ -1150,7 +1160,7 @@
             @"type":@"onGroupRequestToJoinReceived",
             @"groupId":aGroup.groupId,
             @"applicant":aUsername,
-            @"reason":aReason
+            @"reason":aReason ?: [NSNull null]
         };
         [weakSelf.channel invokeMethod:ChatOnGroupChanged
                              arguments:map];

@@ -1,3 +1,16 @@
+## 5.2.0
+
+- Upgraded both CocoaPods and SPM native dependencies to 5.2.0.
+- Added the `getConnectionState` method channel, mapping the native `EMConnectionState` explicitly to the Dart `ChatConnectionState` indexes.
+- Mapped the `disconnectNotifyThreshold` option during initialization.
+- Added the `fetchRTCTokenInfo` and `fetchUsersByRtcUids` method channels, bridging `getRTCTokenWithChannel:completion:` and `getUserIdByRTCUIds:completion:` (HIM-24603).
+- iOS: fixed `fetchUsersByRtcUids` crashing the app — the wrapper passed the native `NSDictionary<NSNumber *, NSString *>` to the channel straight through, and the JSON method codec rejects non-string keys; the RTC UIDs are now converted to string keys like Android (HIM-24603).
+- Message serialization now round-trips the ordered `bodies` list; multi-body messages are created with `initWithConversationID:bodies:ext:`.
+- Fixed `GroupManagerWrapper.getGroupWithId` building a shell group through `[EMGroup groupWithId:]`; it now looks up the local joined groups and answers nil when the group is absent, so Dart returns `null` (HIM-24584).
+- Fixed the `onGroupInvitationReceived` event writing the invite message under the `message` key while Dart reads `reason`, so the invitation reason was always lost; it now writes `reason` (null-safe) like Android (HIM-24586).
+- Fixed the `onGroupAutoAcceptInvitation` event writing the invite message under the `message` key while Dart reads `inviteMessage`; it now writes `inviteMessage` (null-safe) like Android (HIM-24586).
+- Fixed `EMImageMessageBody` deserialization setting only the legacy `compressionRatio` and never the 5.x `isOriginalImage`, so a Dart `sendOriginalImage: true` was silently dropped and read back as `false`; the wrapper now sets `isOriginalImage` like Android (HIM-24592).
+- Fixed the chat room announcement event writing the chat room ID under the `groupId` key while Dart reads `roomId`, throwing a `TypeError` that swallowed the whole `onRoomAnnouncementChanged` event; it now writes `roomId` like every other chat room event (HIM-24593).
 ## 5.1.0+1
 - The `Wrapper` fallback for unhandled methods now answers with `EMErrorOperationUnsupported` (111) instead of `FlutterMethodNotImplemented`.
 - `UserInfoManagerWrapper` now routes unknown methods to that fallback; previously such calls on the user info channel were never answered.

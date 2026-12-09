@@ -85,6 +85,11 @@ class OptionsHelper {
         options.setAreaCode(areaCodeFromInt(json.getInt("areaCode")));
         options.setUsingHttpsOnly(json.getBoolean("usingHttpsOnly"));
         options.enableDNSConfig(json.getBoolean("enableDNSConfig"));
+        // 5.2.0: effective only when DNS config is enabled; must stay outside
+        // the !enableDNSConfig private-deployment block below.
+        if (json.has("dohVendor") && !json.isNull("dohVendor")) {
+            options.setDohVendor(json.getInt("dohVendor"));
+        }
         options.setLoadEmptyConversations(json.optBoolean("loadEmptyConversations", false));
         // 5.1.0
         if (json.has("autoLoadConversations") && !json.isNull("autoLoadConversations")) {
@@ -137,6 +142,10 @@ class OptionsHelper {
         if (json.has("dataSyncType") && !json.isNull("dataSyncType")) {
             options.setDataSyncType(EMOptions.EMDataSyncType.fromNativeMask(json.getInt("dataSyncType")));
         }
+        // 5.2.0
+        if (json.has("disconnectNotifyThreshold") && !json.isNull("disconnectNotifyThreshold")) {
+            options.setDisconnectNotifyThreshold(json.getInt("disconnectNotifyThreshold"));
+        }
         // 4.24.0
         if (json.has("ntpServers")) {
             List<String> ntpServers = new ArrayList<>();
@@ -148,6 +157,50 @@ class OptionsHelper {
         }
         return options;
 
+    }
+
+    // 5.2.0
+    static Map<String, Object> toJson(EMOptions options) {
+        if (options == null) {
+            return null;
+        }
+        Map<String, Object> data = new HashMap<>();
+        data.put("appKey", options.getAppKey());
+        data.put("appId", options.getAppId());
+        data.put("requireDeliveryAck", options.getRequireDeliveryAck());
+        data.put("sortMessageByServerTime", options.isSortMessageByServerTime());
+        data.put("acceptInvitationAlways", options.getAcceptInvitationAlways());
+        data.put("autoAcceptGroupInvitation", options.autoAcceptGroupInvitations());
+        data.put("deleteMessagesAsExitGroup", options.deleteMessagesOnLeaveGroup());
+        data.put("deleteMessagesAsExitChatRoom", options.deleteMessagesOnLeaveChatroom());
+        data.put("isAutoDownload", options.getAutodownloadThumbnail());
+        data.put("isChatRoomOwnerLeaveAllowed", options.canChatroomOwnerLeave());
+        data.put("serverTransfer", options.getAutoTransferMessageAttachments());
+        data.put("loadEmptyConversations", options.isLoadEmptyConversations());
+        data.put("autoLoadConversations", options.isAutoLoadAllConversations());
+        data.put("enableChatroomConversation", options.isEnableChatroomConversation());
+        data.put("usingHttpsOnly", options.getUsingHttpsOnly());
+        data.put("enableDNSConfig", options.getEnableDNSConfig());
+        data.put("imPort", options.getImPort());
+        data.put("imServer", options.getImServer());
+        data.put("webSocketServer", options.getWebSocketServer());
+        data.put("webSocketPort", options.getWebSocketPort());
+        data.put("restServer", options.getRestServer());
+        data.put("dnsUrl", options.getDnsUrl());
+        data.put("areaCode", options.getAreaCode());
+        data.put("dataSyncType", EMOptions.EMDataSyncType.toNativeMask(options.getDataSyncType()));
+        data.put("deviceName", options.getCustomDeviceName());
+        data.put("osType", options.getCustomOSPlatform());
+        data.put("useReplacedMessageContents", options.isUseReplacedMessageContents());
+        data.put("enableTLS", options.isEnableTLSConnection());
+        data.put("messagesReceiveCallbackIncludeSend", options.isIncludeSendMessageInMessageListener());
+        data.put("regardImportMessagesAsRead", options.regardImportedMsgAsRead());
+        data.put("loginExtensionInfo", options.getLoginCustomExt());
+        data.put("dohVendor", options.getDohVendor());
+        data.put("enableUserInfo", options.isEnableUserInfo());
+        data.put("ntpServers", options.getNtpServers());
+        data.put("disconnectNotifyThreshold", options.getDisconnectNotifyThreshold());
+        return data;
     }
 
     private static EMOptions.AreaCode areaCodeFromInt(int areaCode) {
@@ -329,7 +382,21 @@ class MessageHelper {
         EMMessageBody body = MessageBodyHelper.fromJson(bodyJson);
         EMMessage.Type type = EnumTools.messageBodyTypeFromInt(bodyJson.getInt("type"));
         EMMessage.Direct direct = EnumTools.messageDirectFromInt(json.getInt("direction"));
-        if (direct == EMMessage.Direct.SEND) {
+        // 5.2.0: "bodies" carries the complete ordered body list for multi-body messages.
+        List<EMMessageBody> bodies = null;
+        if (json.has("bodies")) {
+            JSONArray bodiesJson = json.getJSONArray("bodies");
+            bodies = new ArrayList<>();
+            for (int i = 0; i < bodiesJson.length(); i++) {
+                bodies.add(MessageBodyHelper.fromJson(bodiesJson.getJSONObject(i)));
+            }
+        }
+        if (bodies != null && bodies.size() > 1) {
+            // 5.2.0: create the message with the full ordered bodies; the remaining fields
+            // are applied by the shared flow below, same as the single-body path.
+            message = EMMessage.createMultiBodySendMessage(json.getString("to"), bodies);
+        }
+        else if (direct == EMMessage.Direct.SEND) {
             switch (type) {
                 case TXT: {
                     message = EMMessage.createSendMessage(Type.TXT);
@@ -419,7 +486,11 @@ class MessageHelper {
                 message.setDirection(EMMessage.Direct.RECEIVE);
             }
         }
-        message.setBody(body);
+        // 5.2.0: the multi-body path already carries its bodies; setBody applies to the
+        // single-body path only.
+        if (bodies == null || bodies.size() <= 1) {
+            message.setBody(body);
+        }
         if (json.has("to")) {
             message.setTo(json.getString("to"));
         }
@@ -535,7 +606,19 @@ class MessageHelper {
                 data.put("body", MessageBodyHelper.combineBodyToJson((EMCombineMessageBody) message.getBody()));
             }
                 break;
+            // 5.2.0: a multi-body message still exposes its first body through "body".
+            case MULTIBODY: {
+                data.put("body", SearchServerMessageResultHelper.bodyToJson(message.getBody()));
+            }
+                break;
         }
+
+        // 5.2.0: emit the complete ordered body list next to "body" (the first body above).
+        List<Map<String, Object>> bodiesData = new ArrayList<>();
+        for (EMMessageBody msgBody : message.getBodies()) {
+            bodiesData.add(SearchServerMessageResultHelper.bodyToJson(msgBody));
+        }
+        data.put("bodies", bodiesData);
 
         if (message.ext().size() > 0 && null != message.ext()) {
             data.put("attributes", message.ext());

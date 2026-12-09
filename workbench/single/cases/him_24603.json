@@ -1,0 +1,56 @@
+{
+ "_comment": "HIM-24603: Flutter lacked the RTC token APIs (fetchRTCTokenInfo / fetchUsersByRtcUids) that Android/iOS/Web/RN all expose. Fetches an RTC token for a channel, then resolves the returned RTC UID back to the current IM user ID. 需要应用已开通 RTC 功能。",
+ "init": {
+  "dataSyncType": 6,
+  "autoLoadConversations": true,
+  "enableChatroomConversation": false,
+  "enableUserInfo": false,
+  "debugMode": true
+ },
+ "steps": [
+  {
+   "api": "ChatClient.fetchRTCTokenInfo",
+   "id": "fetch_token",
+   "params": {
+    "channelName": "him-24603"
+   },
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "rtcToken",
+      "notEmpty": true
+     },
+     {
+      "path": "uid",
+      "gte": 1
+     },
+     {
+      "path": "expireTimeStamp",
+      "gte": 60
+     }
+    ]
+   }
+  },
+  {
+   "api": "ChatClient.fetchUsersByRtcUids",
+   "id": "resolve_uids",
+   "params": {
+    "rtcUids": ["$step.fetch_token.uid"]
+   },
+   "expect": {
+    "success": true,
+    "checks": [
+     {
+      "path": "",
+      "notEmpty": true
+     },
+     {
+      "path": "$step.fetch_token.uid",
+      "equals": "$config.accounts.0.id"
+     }
+    ]
+   }
+  }
+ ]
+}

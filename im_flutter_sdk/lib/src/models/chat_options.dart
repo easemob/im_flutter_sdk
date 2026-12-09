@@ -226,6 +226,25 @@ class ChatOptions {
   final String? dnsUrl;
 
   /// ~english
+  /// The DoH (DNS over HTTPS) vendor.
+  ///
+  /// This property takes effect only when `enableDNSConfig` is `true`.
+  /// - `0`: DoH is disabled;
+  /// - (Default) `1`: China;
+  /// - `2`: Global.
+  /// ~end
+  ///
+  /// ~chinese
+  /// DoH（DNS over HTTPS）服务商。
+  ///
+  /// 仅在 `enableDNSConfig` 为 `true` 时生效。
+  /// - `0`：关闭 DoH；
+  /// - （默认）`1`：国内；
+  /// - `2`：海外。
+  /// ~end
+  final int dohVendor;
+
+  /// ~english
   /// The custom REST server.
   /// ~end
   ///
@@ -356,16 +375,34 @@ class ChatOptions {
   final bool autoLoadConversations;
 
   /// ~english
-  /// Whether to create a conversation when chatroom messages are sent or received.
-  /// Defaults to `false`. This setting only takes effect during initialization.
+  /// Whether to include chat room conversations when the SDK gets the local conversation list.
+  ///
+  /// Defaults to `false`. This setting does not control the creation or storage of chat room conversations, and does not affect the sending and receiving of chat room messages. It only takes effect during initialization.
   /// ~end
   ///
   /// ~chinese
-  /// 是否在收发聊天室消息时创建对应的聊天室会话。
-  /// 默认为 `false`，仅在初始化时设置生效。
+  /// 获取本地会话列表时是否包含聊天室会话。
+  ///
+  /// 默认为 `false`。该设置不控制聊天室会话的创建或存储，也不影响聊天室消息的正常收发，仅在初始化时设置生效。
   /// ~end
   // 5.1.0
   final bool enableChatroomConversation;
+
+  // 5.2.0
+
+  /// ~english
+  /// The grace period, in seconds, for delaying the [ConnectionEventHandler.onDisconnected] callback when the connection between the SDK and the chat server is interrupted but recoverable.
+  ///
+  /// Defaults to `10`. A value less than or equal to `0` disables the delay, and the callback is fired immediately when the disconnection occurs.
+  /// This setting only takes effect during initialization.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 当 SDK 与聊天服务器之间的连接发生可恢复的断开时，延迟触发 [ConnectionEventHandler.onDisconnected] 回调的宽限时间，单位为秒。
+  ///
+  /// 默认为 `10`。小于或等于 `0` 时表示关闭延迟，断开连接后立即触发回调。仅在初始化时设置生效。
+  /// ~end
+  final int disconnectNotifyThreshold;
 
   /// ~english
   ///  Custom device name.
@@ -551,6 +588,8 @@ class ChatOptions {
   ///
   /// Param [dnsUrl] The DNS url.
   ///
+  /// Param [dohVendor] The DoH vendor, effective only when [enableDNSConfig] is `true`. (Default) `1`: China; `2`: Global; `0`: disabled.
+  ///
   /// Param [restServer] The REST server for private deployments.
   ///
   /// Param [imPort] The IM server port for private deployments.
@@ -569,7 +608,9 @@ class ChatOptions {
   ///
   /// Param [autoLoadConversations] Whether to automatically load conversations. Defaults to `true`. Set to `false` to use [ChatManager.getConversationsFromDB].
   ///
-  /// Param [enableChatroomConversation] Whether to create conversations for chatroom messages. Defaults to `false`.
+  /// Param [enableChatroomConversation] Whether to include chat room conversations in the local conversation list. Defaults to `false`. It does not control the creation or storage of chat room conversations, nor does it affect the sending and receiving of chat room messages.
+  ///
+  /// Param [disconnectNotifyThreshold] The grace period, in seconds, for delaying the disconnection callback when the connection is recoverable. Defaults to `10`. A value less than or equal to `0` disables the delay.
   ///
   /// Param [deviceName] Custom device name.
   ///
@@ -648,6 +689,8 @@ class ChatOptions {
   ///
   /// Param [dnsUrl] DNS 地址。
   ///
+  /// Param [dohVendor] DoH 服务商，仅在 enableDNSConfig 为 `true` 时生效。（默认）`1`：国内；`2`：海外；`0`：关闭。
+  ///
   /// Param [restServer] 私有部署时的 REST 服务器地址。
   ///
   /// Param [imPort] 私有部署时的 IM 服务器端口。
@@ -666,7 +709,9 @@ class ChatOptions {
   ///
   /// Param [autoLoadConversations] 是否自动加载会话，默认为 `true`。使用 [ChatManager.getConversationsFromDB] 时需设为 `false`。
   ///
-  /// Param [enableChatroomConversation] 是否为聊天室消息创建会话，默认为 `false`。
+  /// Param [enableChatroomConversation] 获取本地会话列表时是否包含聊天室会话，默认为 `false`。不控制聊天室会话的创建或存储，也不影响聊天室消息的正常收发。
+  ///
+  /// Param [disconnectNotifyThreshold] 连接发生可恢复断开时延迟断开回调的宽限秒数，默认为 `10`。小于或等于 `0` 表示关闭延迟。
   ///
   /// Param [deviceName] 自定义设备名称。
   ///
@@ -703,6 +748,7 @@ class ChatOptions {
     bool isAutoDownloadThumbnail = true,
     bool enableDNSConfig = true,
     String? dnsUrl,
+    int dohVendor = 1,
     String? restServer,
     int? imPort,
     String? imServer,
@@ -712,6 +758,7 @@ class ChatOptions {
     bool enableEmptyConversation = false,
     bool autoLoadConversations = true,
     bool enableChatroomConversation = false,
+    int disconnectNotifyThreshold = 10,
     String? deviceName,
     int? osType,
     bool useReplacedMessageContents = false,
@@ -741,6 +788,7 @@ class ChatOptions {
           isAutoDownloadThumbnail: isAutoDownloadThumbnail,
           enableDNSConfig: enableDNSConfig,
           dnsUrl: dnsUrl,
+          dohVendor: dohVendor,
           restServer: restServer,
           imPort: imPort,
           imServer: imServer,
@@ -750,6 +798,7 @@ class ChatOptions {
           enableEmptyConversation: enableEmptyConversation,
           autoLoadConversations: autoLoadConversations,
           enableChatroomConversation: enableChatroomConversation,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
           deviceName: deviceName,
           osType: osType,
           useReplacedMessageContents: useReplacedMessageContents,
@@ -823,6 +872,8 @@ class ChatOptions {
   ///
   /// Param [dnsUrl] The DNS url.
   ///
+  /// Param [dohVendor] The DoH vendor, effective only when [enableDNSConfig] is `true`. (Default) `1`: China; `2`: Global; `0`: disabled.
+  ///
   /// Param [restServer] The REST server for private deployments.
   ///
   /// Param [imPort] The IM server port for private deployments.
@@ -841,7 +892,9 @@ class ChatOptions {
   ///
   /// Param [autoLoadConversations] Whether to automatically load conversations. Defaults to `true`. Set to `false` to use [ChatManager.getConversationsFromDB].
   ///
-  /// Param [enableChatroomConversation] Whether to create conversations for chatroom messages. Defaults to `false`.
+  /// Param [enableChatroomConversation] Whether to include chat room conversations in the local conversation list. Defaults to `false`. It does not control the creation or storage of chat room conversations, nor does it affect the sending and receiving of chat room messages.
+  ///
+  /// Param [disconnectNotifyThreshold] The grace period, in seconds, for delaying the disconnection callback when the connection is recoverable. Defaults to `10`. A value less than or equal to `0` disables the delay.
   ///
   /// Param [deviceName] Custom device name.
   ///
@@ -920,6 +973,8 @@ class ChatOptions {
   ///
   /// Param [dnsUrl] DNS 地址。
   ///
+  /// Param [dohVendor] DoH 服务商，仅在 enableDNSConfig 为 `true` 时生效。（默认）`1`：国内；`2`：海外；`0`：关闭。
+  ///
   /// Param [restServer] 私有部署时的 REST 服务器地址。
   ///
   /// Param [imPort] 私有部署时的 IM 服务器端口。
@@ -938,7 +993,9 @@ class ChatOptions {
   ///
   /// Param [autoLoadConversations] 是否自动加载会话，默认为 `true`。使用 [ChatManager.getConversationsFromDB] 时需设为 `false`。
   ///
-  /// Param [enableChatroomConversation] 是否为聊天室消息创建会话，默认为 `false`。
+  /// Param [enableChatroomConversation] 获取本地会话列表时是否包含聊天室会话，默认为 `false`。不控制聊天室会话的创建或存储，也不影响聊天室消息的正常收发。
+  ///
+  /// Param [disconnectNotifyThreshold] 连接发生可恢复断开时延迟断开回调的宽限秒数，默认为 `10`。小于或等于 `0` 表示关闭延迟。
   ///
   /// Param [deviceName] 自定义设备名称。
   ///
@@ -975,6 +1032,7 @@ class ChatOptions {
     bool isAutoDownloadThumbnail = true,
     bool enableDNSConfig = true,
     String? dnsUrl,
+    int dohVendor = 1,
     String? restServer,
     int? imPort,
     String? imServer,
@@ -984,6 +1042,7 @@ class ChatOptions {
     bool enableEmptyConversation = false,
     bool autoLoadConversations = true,
     bool enableChatroomConversation = false,
+    int disconnectNotifyThreshold = 10,
     String? deviceName,
     int? osType,
     bool useReplacedMessageContents = false,
@@ -1013,6 +1072,7 @@ class ChatOptions {
           isAutoDownloadThumbnail: isAutoDownloadThumbnail,
           enableDNSConfig: enableDNSConfig,
           dnsUrl: dnsUrl,
+          dohVendor: dohVendor,
           restServer: restServer,
           imPort: imPort,
           imServer: imServer,
@@ -1022,6 +1082,7 @@ class ChatOptions {
           enableEmptyConversation: enableEmptyConversation,
           autoLoadConversations: autoLoadConversations,
           enableChatroomConversation: enableChatroomConversation,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
           deviceName: deviceName,
           osType: osType,
           useReplacedMessageContents: useReplacedMessageContents,
@@ -1096,6 +1157,8 @@ class ChatOptions {
   ///
   /// Param [dnsUrl] The DNS url.
   ///
+  /// Param [dohVendor] The DoH vendor, effective only when [enableDNSConfig] is `true`. (Default) `1`: China; `2`: Global; `0`: disabled.
+  ///
   /// Param [restServer] The REST server for private deployments.
   ///
   /// Param [imPort] The IM server port for private deployments.
@@ -1114,7 +1177,9 @@ class ChatOptions {
   ///
   /// Param [autoLoadConversations] Whether to automatically load conversations. Defaults to `true`. Set to `false` to use [ChatManager.getConversationsFromDB].
   ///
-  /// Param [enableChatroomConversation] Whether to create conversations for chatroom messages. Defaults to `false`.
+  /// Param [enableChatroomConversation] Whether to include chat room conversations in the local conversation list. Defaults to `false`. It does not control the creation or storage of chat room conversations, nor does it affect the sending and receiving of chat room messages.
+  ///
+  /// Param [disconnectNotifyThreshold] The grace period, in seconds, for delaying the disconnection callback when the connection is recoverable. Defaults to `10`. A value less than or equal to `0` disables the delay.
   ///
   /// Param [deviceName] Custom device name.
   ///
@@ -1193,6 +1258,8 @@ class ChatOptions {
   ///
   /// Param [dnsUrl] DNS 地址。
   ///
+  /// Param [dohVendor] DoH 服务商，仅在 enableDNSConfig 为 `true` 时生效。（默认）`1`：国内；`2`：海外；`0`：关闭。
+  ///
   /// Param [restServer] 私有部署时的 REST 服务器地址。
   ///
   /// Param [imPort] 私有部署时的 IM 服务器端口。
@@ -1211,7 +1278,9 @@ class ChatOptions {
   ///
   /// Param [autoLoadConversations] 是否自动加载会话，默认为 `true`。使用 [ChatManager.getConversationsFromDB] 时需设为 `false`。
   ///
-  /// Param [enableChatroomConversation] 是否为聊天室消息创建会话，默认为 `false`。
+  /// Param [enableChatroomConversation] 获取本地会话列表时是否包含聊天室会话，默认为 `false`。不控制聊天室会话的创建或存储，也不影响聊天室消息的正常收发。
+  ///
+  /// Param [disconnectNotifyThreshold] 连接发生可恢复断开时延迟断开回调的宽限秒数，默认为 `10`。小于或等于 `0` 表示关闭延迟。
   ///
   /// Param [deviceName] 自定义设备名称。
   ///
@@ -1248,6 +1317,7 @@ class ChatOptions {
     bool isAutoDownloadThumbnail = true,
     bool enableDNSConfig = true,
     String? dnsUrl,
+    int dohVendor = 1,
     String? restServer,
     int? imPort,
     String? imServer,
@@ -1257,6 +1327,7 @@ class ChatOptions {
     bool enableEmptyConversation = false,
     bool autoLoadConversations = true,
     bool enableChatroomConversation = false,
+    int disconnectNotifyThreshold = 10,
     String? deviceName,
     int? osType,
     bool useReplacedMessageContents = false,
@@ -1285,6 +1356,7 @@ class ChatOptions {
           isAutoDownloadThumbnail: isAutoDownloadThumbnail,
           enableDNSConfig: enableDNSConfig,
           dnsUrl: dnsUrl,
+          dohVendor: dohVendor,
           restServer: restServer,
           imPort: imPort,
           imServer: imServer,
@@ -1294,6 +1366,7 @@ class ChatOptions {
           enableEmptyConversation: enableEmptyConversation,
           autoLoadConversations: autoLoadConversations,
           enableChatroomConversation: enableChatroomConversation,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
           deviceName: deviceName,
           osType: osType,
           useReplacedMessageContents: useReplacedMessageContents,
@@ -1326,6 +1399,7 @@ class ChatOptions {
     this.isAutoDownloadThumbnail = true,
     this.enableDNSConfig = true,
     this.dnsUrl,
+    this.dohVendor = 1,
     this.restServer,
     this.imPort,
     this.imServer,
@@ -1335,6 +1409,7 @@ class ChatOptions {
     this.enableEmptyConversation = false,
     this.autoLoadConversations = true,
     this.enableChatroomConversation = false,
+    this.disconnectNotifyThreshold = 10,
     this.deviceName,
     this.osType,
     this.useReplacedMessageContents = false,
@@ -1415,6 +1490,10 @@ class ChatOptions {
     data.putIfNotNull('autoLoadConversations', autoLoadConversations);
     data.putIfNotNull('enableChatroomConversation', enableChatroomConversation);
 
+    // 5.2.0
+    data['disconnectNotifyThreshold'] = disconnectNotifyThreshold;
+    data['dohVendor'] = dohVendor;
+
     return data;
   }
 
@@ -1437,19 +1516,22 @@ class ChatOptions {
   /// ~english
   /// Copies these options with the specified values replaced.
   /// Param [autoLoadConversations] Whether to automatically load conversations.
-  /// Param [enableChatroomConversation] Whether to create conversations for chatroom messages.
-  /// These two options must be configured before SDK initialization.
+  /// Param [enableChatroomConversation] Whether to include chat room conversations in the local conversation list.
+  /// Param [disconnectNotifyThreshold] The grace period, in seconds, for delaying the disconnection callback when the connection is recoverable.
+  /// These options must be configured before SDK initialization.
   /// ~end
   ///
   /// ~chinese
   /// 复制配置并替换指定的值。
   /// Param [autoLoadConversations] 是否自动加载会话。
-  /// Param [enableChatroomConversation] 是否为聊天室消息创建会话。
-  /// 这两个配置项必须在 SDK 初始化前设置。
+  /// Param [enableChatroomConversation] 获取本地会话列表时是否包含聊天室会话。
+  /// Param [disconnectNotifyThreshold] 连接发生可恢复断开时延迟断开回调的宽限秒数。
+  /// 这些配置项必须在 SDK 初始化前设置。
   /// ~end
   ChatOptions copyWith({
     bool? autoLoadConversations,
     bool? enableChatroomConversation,
+    int? disconnectNotifyThreshold,
     bool? usingHttpsOnly,
     String? loginExtension,
     bool? deleteMessageWhenLeaveRoom,
@@ -1487,6 +1569,7 @@ class ChatOptions {
       isAutoDownloadThumbnail: autoDownloadThumbnail ?? isAutoDownloadThumbnail,
       enableDNSConfig: enableDNSConfig,
       dnsUrl: dnsUrl,
+      dohVendor: dohVendor,
       restServer: restServer,
       imPort: imPort,
       imServer: imServer,
@@ -1498,6 +1581,8 @@ class ChatOptions {
           autoLoadConversations ?? this.autoLoadConversations,
       enableChatroomConversation:
           enableChatroomConversation ?? this.enableChatroomConversation,
+      disconnectNotifyThreshold:
+          disconnectNotifyThreshold ?? this.disconnectNotifyThreshold,
       deviceName: deviceName,
       osType: osType,
       useReplacedMessageContents: useReplacedMessageContents,

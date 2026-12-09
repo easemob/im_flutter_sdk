@@ -1,3 +1,10 @@
+## 5.2.0
+
+- Upgraded the native dependency to 5.2.1.
+- Added the `getConnectionState` method channel, mapping the native `EMConnectionState` explicitly to the Dart `ChatConnectionState` indexes.
+- Mapped the `disconnectNotifyThreshold` option during initialization.
+- Message serialization now round-trips the ordered `bodies` list; multi-body messages are built with `EMMessage.createMultiBodySendMessage`.
+- Added the `fetchRTCTokenInfo` and `fetchUsersByRtcUids` method channels, bridging `asyncGetRTCTokenInfoWithChannelName` and `asyncGetUserIdsWithRTCUids` (HIM-24603).
 ## 5.1.0+1
 - The `Wrapper` fallback for unhandled methods now answers with `EMError.OPERATION_UNSUPPORTED` (111) instead of `notImplemented`.
 - Wrappers now answer a request whose arguments cannot be parsed (`JSONException`) with `EMError.INVALID_PARAM` (110) and the method name in the description, instead of falling through to `notImplemented`. `MessageWrapper` previously left such requests unanswered.

@@ -289,7 +289,7 @@
         NSDictionary *map = @{
             @"type":@"onContactInvited",
             @"userId":aUsername,
-            @"reason":aMessage
+            @"reason": aMessage ?: [NSNull null]
         };
         [weakSelf.channel invokeMethod:ChatOnContactChanged arguments:map];
     }];

@@ -28,6 +28,8 @@
     data[@"enableChatroomConversation"] = @(self.enableChatroomConversation);
     data[@"usingHttpsOnly"] = @(self.usingHttpsOnly);
     data[@"enableDNSConfig"] = @(self.enableDnsConfig);
+    // 5.2.0
+    data[@"dohVendor"] = @(self.dohVendor);
     data[@"imPort"] = @(self.chatPort);
     data[@"imServer"] = self.chatServer;
     data[@"webSocketServer"] = self.webSocketServer;
@@ -84,11 +86,20 @@
     if (aJson[@"autoLoadConversations"] && ![aJson[@"autoLoadConversations"] isKindOfClass:[NSNull class]]) {
         options.autoLoadConversations = [aJson[@"autoLoadConversations"] boolValue];
     }
+    // 5.2.0
+    if (aJson[@"disconnectNotifyThreshold"] && ![aJson[@"disconnectNotifyThreshold"] isKindOfClass:[NSNull class]]) {
+        options.disconnectNotifyThreshold = [aJson[@"disconnectNotifyThreshold"] integerValue];
+    }
     if (aJson[@"enableChatroomConversation"] && ![aJson[@"enableChatroomConversation"] isKindOfClass:[NSNull class]]) {
         options.enableChatroomConversation = [aJson[@"enableChatroomConversation"] boolValue];
     }
     options.usingHttpsOnly = [aJson[@"usingHttpsOnly"] boolValue];
     options.enableDnsConfig = [aJson[@"enableDNSConfig"] boolValue];
+    // 5.2.0: effective only when DNS config is enabled; must stay outside any
+    // !enableDnsConfig private-deployment gating.
+    if (aJson[@"dohVendor"] && ![aJson[@"dohVendor"] isKindOfClass:[NSNull class]]) {
+        options.dohVendor = [aJson[@"dohVendor"] integerValue];
+    }
     options.chatPort = [aJson[@"imPort"] intValue];
     options.chatServer = aJson[@"imServer"];
     options.webSocketServer = aJson[@"webSocketServer"];

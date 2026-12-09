@@ -61,5 +61,14 @@ void main() {
 
       expect(body.toJson().containsKey('bigImageDownloadStatus'), isFalse);
     });
+
+    test('round trip preserves sendOriginalImage', () {
+      final body = ChatImageMessageBody(localPath: '/tmp/photo.png')
+        ..sendOriginalImage = true;
+
+      final decoded = ChatImageMessageBody.fromJson(map: body.toJson());
+
+      expect(decoded.sendOriginalImage, isTrue);
+    });
   });
 }
