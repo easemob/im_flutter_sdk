@@ -19,6 +19,20 @@ final clientApis = <ApiEntry>[
     invoke: (_) => ChatClient.getInstance.isConnected(),
   ),
   ApiEntry(
+    name: 'ChatClient.isLoggedIn',
+    group: 'ChatClient',
+    description: '检查用户是否已登录 Chat 服务（当前登录态）。',
+    paramsTemplate: '{}',
+    invoke: (_) => ChatClient.getInstance.isLoggedIn(),
+  ),
+  ApiEntry(
+    name: 'ChatClient.isAutoLogin',
+    group: 'ChatClient',
+    description: '判断是否可使用上次登录用户的凭证自动登录。',
+    paramsTemplate: '{}',
+    invoke: (_) => ChatClient.getInstance.isAutoLogin(),
+  ),
+  ApiEntry(
     name: 'ChatClient.loginWithToken',
     group: 'ChatClient',
     description: '使用用户 ID 和用户 Token 登录（agent/HTTP 模式的登录命令）。',

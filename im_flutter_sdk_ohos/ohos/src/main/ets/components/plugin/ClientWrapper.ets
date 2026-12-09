@@ -76,6 +76,10 @@ export default class ClientWrapper extends Wrapper {
       this.isConnected(call, result);
     } else if (MethodKey.getConnectionState === call.method) {
       this.getConnectionState(call, result);
+    } else if (MethodKey.isLoggedIn === call.method) {
+      this.isLoggedIn(call, result);
+    } else if (MethodKey.isAutoLogin === call.method) {
+      this.isAutoLogin(call, result);
     } else if (MethodKey.startCallback === call.method) {
       this.startCallback(call, result);
     } else if (MethodKey.updateUsingHttpsOnlySetting === call.method) {
@@ -212,6 +216,16 @@ export default class ClientWrapper extends Wrapper {
   // 1.16.0
   private getConnectionState(call: MethodCall, result: MethodResult): void {
     this.onSuccess(result, call.method, ChatClient.getInstance().getConnectionState() as number);
+  }
+
+  // 1.16.0-ohos.1
+  private isLoggedIn(call: MethodCall, result: MethodResult): void {
+    this.onSuccess(result, call.method, ChatClient.getInstance().isLoggedIn());
+  }
+
+  // 1.16.0-ohos.1
+  private isAutoLogin(call: MethodCall, result: MethodResult): void {
+    this.handlePromise(result, call.method, ChatClient.getInstance().isAutoLogin());
   }
 
   private startCallback(call: MethodCall, result: MethodResult): void {

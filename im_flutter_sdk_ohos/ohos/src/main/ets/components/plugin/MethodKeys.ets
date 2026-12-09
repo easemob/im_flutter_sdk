@@ -17,6 +17,8 @@ export default class MethodKey {
   static readonly getCurrentDeviceId: string = "getCurrentDeviceId";
   static readonly isConnected: string = "isConnected";
   static readonly getConnectionState: string = "getConnectionState";
+  static readonly isLoggedIn: string = "isLoggedIn";
+  static readonly isAutoLogin: string = "isAutoLogin";
   static readonly onMultiDeviceGroupEvent: string = "onMultiDeviceGroupEvent";
   static readonly onMultiDeviceContactEvent: string = "onMultiDeviceContactEvent";
   static readonly onMultiDeviceRemoveMessagesEvent: string = "onMultiDeviceRemoveMessagesEvent";

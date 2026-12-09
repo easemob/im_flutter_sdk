@@ -1,6 +1,6 @@
 {
   "name": "im_flutter_sdk_ohos",
-  "version": "1.16.0-ohos",
+  "version": "1.16.0-ohos.1",
   "description": "OHOS implementation of the im_flutter_sdk plugin.",
   "main": "index.ets",
   "author": "",

@@ -473,6 +473,69 @@ class ChatClient {
     }
   }
 
+  // 1.16.0-ohos.1
+  /// ~english
+  /// Checks whether the user is logged in to the chat server.
+  ///
+  /// **Return** Whether the user is logged in.
+  /// `true`: The user is logged in.
+  /// `false`: The user is not logged in.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 检查用户是否已登录 Chat 服务。
+  ///
+  /// **Return** 用户是否已登录。
+  /// - `true`：是；
+  /// - `false`：否。
+  /// ~end
+  Future<bool> isLoggedIn() async {
+    try {
+      Map result = await platform_interface.Client.instance.callNativeMethod(
+        ChatMethodKeys.isLoggedIn,
+      );
+      ChatError.hasErrorFromResult(result);
+      return result.boolValue(ChatMethodKeys.isLoggedIn);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // 1.16.0-ohos.1
+  /// ~english
+  /// Checks whether the SDK can log in automatically with the stored
+  /// credentials of the last logged-in user.
+  ///
+  /// Returns `true` only when auto login is enabled in [ChatOptions] and
+  /// the credentials (token or password) of the last logged-in user exist.
+  ///
+  /// **Return** Whether auto login is available.
+  /// `true`: Auto login is available.
+  /// `false`: Auto login is unavailable.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 判断当前是否可使用上次登录用户的凭证自动登录。
+  ///
+  /// 仅当 [ChatOptions] 中开启自动登录、且存在上次登录用户的凭证
+  /// （token 或密码）时返回 `true`。
+  ///
+  /// **Return** 是否可自动登录。
+  /// - `true`：是；
+  /// - `false`：否。
+  /// ~end
+  Future<bool> isAutoLogin() async {
+    try {
+      Map result = await platform_interface.Client.instance.callNativeMethod(
+        ChatMethodKeys.isAutoLogin,
+      );
+      ChatError.hasErrorFromResult(result);
+      return result.boolValue(ChatMethodKeys.isAutoLogin);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   /// ~english
   /// Gets the current login user ID.
   ///

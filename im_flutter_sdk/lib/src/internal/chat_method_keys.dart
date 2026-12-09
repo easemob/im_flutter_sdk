@@ -13,6 +13,8 @@ class ChatMethodKeys {
   static const String getCurrentDeviceId = "getCurrentDeviceId";
   static const String isConnected = "isConnected";
   static const String getConnectionState = "getConnectionState";
+  static const String isLoggedIn = "isLoggedIn";
+  static const String isAutoLogin = "isAutoLogin";
 
   /// ChatClient listener
   static const String onMultiDeviceGroupEvent = "onMultiDeviceGroupEvent";

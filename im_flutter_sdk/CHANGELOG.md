@@ -1,3 +1,12 @@
+## 1.16.0-ohos.1
+
+原生基线不变（`@easemob/chatsdk` 1.16.0），补平 chatsdk 既有的登录状态接口。
+
+**新增**
+
+- `ChatClient.isLoggedIn`：检查用户是否已登录 Chat 服务（当前登录态）；
+- `ChatClient.isAutoLogin`：判断当前是否可使用上次登录用户的凭证自动登录（仅当 ChatOptions 开启自动登录且存在上次登录凭证时返回 `true`）。
+
 ## 1.16.0-ohos
 
 原生基线升级为 HarmonyOS `@easemob/chatsdk` 1.16.0（平版 native 4.26.1 开发基线），以 ohpm 版本号依赖接入。

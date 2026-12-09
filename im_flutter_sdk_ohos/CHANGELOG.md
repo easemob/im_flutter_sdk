@@ -1,3 +1,11 @@
+## 1.16.0-ohos.1
+
+随主包 `1.16.0-ohos.1` 一起发布，原生基线不变（`@easemob/chatsdk` 1.16.0）。
+
+**新增**（chatsdk 既有能力的 wrapper 平版，详见主包 CHANGELOG）
+
+- `ClientWrapper` 新增 `isLoggedIn`（同步布尔返回）与 `isAutoLogin`（Promise）两个路由；`MethodKeys.ets` 由 `tool/check_method_keys.py --generate` 重新生成。
+
 ## 1.16.0-ohos
 
 随主包 `1.16.0-ohos` 一起发布，原生基线升级为 `@easemob/chatsdk` 1.16.0（平版 native 4.26.1 开发基线），以 ohpm 版本号依赖接入。
