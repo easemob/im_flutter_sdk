@@ -835,7 +835,7 @@
     [ListenerHandle.sharedInstance addHandle:^{
         NSMutableDictionary *map = @{
             @"type":@"onRoomAnnouncementChanged",
-            @"groupId":aChatroom.chatroomId,
+            @"roomId":aChatroom.chatroomId,
         }.mutableCopy;
         if(aAnnouncement != nil) {
             map[@"announcement"] = aAnnouncement;

@@ -1,3 +1,27 @@
+## 5.2.0
+
+- Upgraded the iOS/Android native SDKs to 5.2.0 and 5.2.1.
+
+### New Features
+
+- Added `ChatClient.getConnectionState()` returning the three-state `ChatConnectionState` (`connected` / `disconnected` / `connecting`); `ChatClient.isConnected()` is deprecated in favor of it.
+- Added `ChatOptions.disconnectNotifyThreshold` (default 10 seconds): the grace period before the SDK invokes the disconnect callback for recoverable disconnects; a value less than or equal to 0 disables the delay.
+- Added multi-body (composite) message support: `ChatMessage.bodies` exposes the complete ordered body list, `ChatMessage.appendBody` appends a body before sending, `ChatMessage.setBodies` replaces the entire body list, `ChatMessage.createMultiBodySendMessage` creates a composite message, and `ChatMessage.contentType` reports `MessageType.MULTIBODY` for messages with multiple bodies. Attachment upload and download progress for composite messages is aggregated at the message level.
+- Added the RTC token APIs, aligned with Android/iOS/Web/React Native: `ChatClient.fetchRTCTokenInfo` returns the Agora RTC token, its expiration time, and the RTC UID for the current user (a `null` channel name generates a token valid for all channels), and `ChatClient.fetchUsersByRtcUids` resolves a batch of RTC UIDs to Agora Chat user IDs (HIM-24603).
+- iOS: fixed `ChatClient.fetchUsersByRtcUids` crashing the app — the wrapper passed the native NSNumber-keyed dictionary to the JSON method channel, which rejects non-string keys; the RTC UIDs are converted to string keys like Android (HIM-24603).
+
+### Bug Fixes
+
+- iOS: fixed `ChatGroupManager.getGroupWithId` returning a shell `ChatGroup` holding only the group ID for a group that does not exist locally, has been destroyed, or has not been joined; the iOS wrapper now reads the local joined groups and returns `null` like Android (HIM-24584).
+- iOS: fixed the `onInvitationReceivedFromGroup` event always delivering a `null` `reason` — the iOS wrapper wrote the invite message under the `message` key while Dart reads `reason`; it now writes `reason` like Android (HIM-24586).
+- iOS: fixed the `onAutoAcceptInvitationFromGroup` event always delivering a `null` `inviteMessage` — the iOS wrapper wrote it under the `message` key while Dart reads `inviteMessage`; it now writes `inviteMessage` like Android (HIM-24586).
+- iOS: fixed image messages never sending the original image — `EMImageMessageBody` deserialization set only the legacy `compressionRatio` and never the 5.x `isOriginalImage`, so a Dart `sendOriginalImage: true` was silently dropped; the wrapper now sets `isOriginalImage` like Android (HIM-24592).
+- iOS: fixed the `onAnnouncementChangedFromChatRoom` callback never firing — the chat room announcement event wrote the chat room ID under the `groupId` key while Dart reads `roomId`, throwing a `TypeError` that swallowed the whole event; the wrapper now writes `roomId` like every other chat room event (HIM-24593).
+
+### Documentation
+
+- Corrected the `ChatOptions.enableChatroomConversation` documentation to match the native 5.2.0 semantics: it controls whether chat room conversations are included in the local conversation list; it does not control the creation or storage of chat room conversations, nor does it affect chat room message delivery.
+- Documented the multi-body behavior of `ChatManager.sendMessage`, `downloadAttachment`, `downloadThumbnail`, and `downloadBigImage`.
 ## 5.1.0+1
 - Wrapper-only fix release: the iOS/Android native SDKs stay at 5.1.0.
 ### Behavior Changes
@@ -178,7 +202,7 @@ The following changes are included through the native SDK 5.1.0 upgrade:
 
 ## 4.18.1
 
-- Fixed the group events `onGroupMembersJoined和onGroupMembersExited` triggering the wrong callbacks;
+- Fixed the group events `onGroupMembersJoined` and `onGroupMembersExited` triggering the wrong callbacks;
 
 ## 4.18.0
 

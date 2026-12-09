@@ -20,15 +20,18 @@ import com.hyphenate.EMConnectionListener;
 import com.hyphenate.EMError;
 import com.hyphenate.EMMultiDeviceListener;
 import com.hyphenate.chat.EMClient;
+import com.hyphenate.chat.EMConnectionState;
 import com.hyphenate.chat.EMConversation;
 import com.hyphenate.chat.EMLoginExtensionInfo;
 import com.hyphenate.chat.EMOptions;
+import com.hyphenate.chat.EMRTCTokenInfo;
 import com.hyphenate.chat.EMDeviceInfo;
 import com.hyphenate.exceptions.HyphenateException;
 import com.hyphenate.util.DeviceUuidFactory;
 
 
 import org.json.JSONException;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 
@@ -111,6 +114,16 @@ public class ClientWrapper extends Wrapper implements MethodCallHandler {
             }
             else if (MethodKey.isConnected.equals(call.method)) {
                 isConnected(param, call.method, result);
+            }
+            // 5.2.0
+            else if (MethodKey.getConnectionState.equals(call.method)) {
+                getConnectionState(param, call.method, result);
+            }
+            else if (MethodKey.fetchRTCTokenInfo.equals(call.method)) {
+                fetchRTCTokenInfo(param, call.method, result);
+            }
+            else if (MethodKey.fetchUsersByRtcUids.equals(call.method)) {
+                fetchUsersByRtcUids(param, call.method, result);
             }
             else if (MethodKey.renewToken.equals(call.method)){
                 renewToken(param, call.method, result);
@@ -244,6 +257,63 @@ public class ClientWrapper extends Wrapper implements MethodCallHandler {
 
     private void isConnected(JSONObject param, String channelName, Result result) throws JSONException{
         asyncRunnable(()-> onSuccess(result, channelName, EMClient.getInstance().isConnected()));
+    }
+
+    // 5.2.0
+    private void getConnectionState(JSONObject param, String channelName, Result result) throws JSONException{
+        asyncRunnable(()-> onSuccess(result, channelName, connectionStateToInt(EMClient.getInstance().getConnectionState())));
+    }
+    private void fetchRTCTokenInfo(JSONObject param, String channelName, Result result) throws JSONException{
+        String channel = null;
+        if (param.has("channelName") && !param.isNull("channelName")) {
+            channel = param.getString("channelName");
+        }
+        String finalChannel = channel;
+        asyncRunnable(()-> EMClient.getInstance().asyncGetRTCTokenInfoWithChannelName(finalChannel,
+                new EMValueWrapperCallBack<EMRTCTokenInfo>(result, channelName) {
+                    @Override
+                    public void onSuccess(EMRTCTokenInfo info) {
+                        Map<String, Object> data = new HashMap<>();
+                        data.put("rtcToken", info.getRtcToken());
+                        data.put("expireTimeStamp", info.getExpireTimeStamp());
+                        data.put("uid", info.getUid());
+                        updateObject(data);
+                    }
+                }));
+    }
+
+    private void fetchUsersByRtcUids(JSONObject param, String channelName, Result result) throws JSONException{
+        JSONArray idsArray = param.getJSONArray("rtcUids");
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < idsArray.length(); i++) {
+            ids.add(idsArray.getInt(i));
+        }
+        asyncRunnable(()-> EMClient.getInstance().asyncGetUserIdsWithRTCUids(ids,
+                new EMValueWrapperCallBack<Map<Integer, String>>(result, channelName) {
+                    @Override
+                    public void onSuccess(Map<Integer, String> users) {
+                        Map<String, String> data = new HashMap<>();
+                        for (Map.Entry<Integer, String> entry : users.entrySet()) {
+                            data.put(String.valueOf(entry.getKey()), entry.getValue());
+                        }
+                        updateObject(data);
+                    }
+                }));
+    }
+
+
+    // 5.2.0: the channel values (connected=0, disconnected=1, connecting=2) are ordered
+    // differently from the native EMConnectionState ordinals, so map them explicitly.
+    private static int connectionStateToInt(EMConnectionState state) {
+        switch (state) {
+            case CONNECTED:
+                return 0;
+            case CONNECTING:
+                return 2;
+            case DISCONNECTED:
+            default:
+                return 1;
+        }
     }
 
     private void compressLogs(JSONObject param, String channelName, Result result) throws JSONException {
