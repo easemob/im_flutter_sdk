@@ -3,8 +3,8 @@ name: Flutter CI
 on:
   pull_request:
   push:
-    # Only the three long-term integration lines trigger CI on push; version
-    # branches (4.25.0/5.1.0/...) stay push-free so WIP pushes don't burn
+    # Only the three long-term integration lines trigger CI on push; porting
+    # branches (dev_4.25.0/dev_5.2.2/...) stay push-free so WIP pushes don't burn
     # runner time. Pull requests trigger on every target branch.
     branches:
       - main
