@@ -177,6 +177,10 @@
         [self fetchReactionList:call.arguments
                     channelName:call.method
                          result:result];
+    } else if ([ChatFetchReactionDetailBatch isEqualToString:call.method]) {
+        [self fetchReactionDetailBatch:call.arguments
+                           channelName:call.method
+                                result:result];
     } else if ([ChatFetchReactionDetail isEqualToString:call.method]) {
         [self fetchReactionDetail:call.arguments
                       channelName:call.method
@@ -1041,6 +1045,36 @@
                       channelName:aChannelName
                             error:error
                            object:dictionary];
+    }];
+}
+
+#pragma mark 4.27.0
+- (void)fetchReactionDetailBatch:(NSDictionary *)param
+                     channelName:(NSString *)aChannelName
+                          result:(FlutterResult)result {
+    NSString *msgId = param[@"msgId"];
+    NSNumber *limit = param[@"limit"];
+    if (![msgId isKindOfClass:NSString.class] || !msgId.length ||
+        ![limit isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)limit) == CFBooleanGetTypeID() ||
+        CFNumberIsFloatType((__bridge CFNumberRef)limit) || limit.integerValue < 1 || limit.integerValue > 50) {
+        EMError *error = [EMError errorWithDescription:@"Invalid message ID or limit." code:EMErrorInvalidParam];
+        [self wrapperCallBack:result channelName:aChannelName error:error object:nil];
+        return;
+    }
+    __weak typeof(self) weakSelf = self;
+    [EMClient.sharedClient.chatManager getReactionDetailBatch:msgId
+                                                       limit:limit.integerValue
+                                                  completion:^(NSArray<EMMessageReaction *> *reactions, EMError *error) {
+        if (error || !reactions) {
+            EMError *failure = error ?: [EMError errorWithDescription:@"Missing reaction list." code:EMErrorGeneral];
+            [weakSelf wrapperCallBack:result channelName:aChannelName error:failure object:nil];
+            return;
+        }
+        NSMutableArray *list = [NSMutableArray arrayWithCapacity:reactions.count];
+        for (EMMessageReaction *reaction in reactions) {
+            [list addObject:[reaction toJson]];
+        }
+        [weakSelf wrapperCallBack:result channelName:aChannelName error:nil object:list];
     }];
 }
 

@@ -97,6 +97,7 @@ public class MethodKey {
     static final String removeReaction = "removeReaction";
     static final String fetchReactionList = "fetchReactionList";
     static final String fetchReactionDetail = "fetchReactionDetail";
+    static final String fetchReactionDetailBatch = "fetchReactionDetailBatch";
     static final String reportMessage = "reportMessage";
     static final String fetchConversationsFromServerWithPage = "fetchConversationsFromServerWithPage";
     static final String removeMessagesFromServerWithMsgIds = "removeMessagesFromServerWithMsgIds";

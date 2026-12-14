@@ -109,6 +109,7 @@ static NSString *const ChatAddReaction = @"addReaction";
 static NSString *const ChatRemoveReaction = @"removeReaction";
 static NSString *const ChatFetchReactionList = @"fetchReactionList";
 static NSString *const ChatFetchReactionDetail = @"fetchReactionDetail";
+static NSString *const ChatFetchReactionDetailBatch = @"fetchReactionDetailBatch";
 static NSString *const ChatReportMessage = @"reportMessage";
 static NSString *const ChatFetchConversationsFromServerWithPage = @"fetchConversationsFromServerWithPage";
 static NSString *const ChatRemoveMessagesFromServerWithMsgIds = @"removeMessagesFromServerWithMsgIds";
