@@ -1054,7 +1054,9 @@
                           result:(FlutterResult)result {
     NSString *msgId = param[@"msgId"];
     NSNumber *limit = param[@"limit"];
-    if (![msgId isKindOfClass:NSString.class] || !msgId.length ||
+    NSMutableCharacterSet *whitespace = NSCharacterSet.whitespaceAndNewlineCharacterSet.mutableCopy;
+    [whitespace addCharactersInString:@"\uFEFF"];
+    if (![msgId isKindOfClass:NSString.class] || ![msgId stringByTrimmingCharactersInSet:whitespace].length ||
         ![limit isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)limit) == CFBooleanGetTypeID() ||
         CFNumberIsFloatType((__bridge CFNumberRef)limit) || limit.integerValue < 1 || limit.integerValue > 50) {
         EMError *error = [EMError errorWithDescription:@"Invalid message ID or limit." code:EMErrorInvalidParam];

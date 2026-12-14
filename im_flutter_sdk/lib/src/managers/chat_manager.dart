@@ -1898,7 +1898,7 @@ class ChatManager {
 
   // 4.27.0
   /// ~english
-  /// Fetches all reactions on the message with the non-empty [messageId].
+  /// Fetches all reactions on the message with the non-blank [messageId].
   /// Each user list contains up to [limit] users (1–50, default 50), newest
   /// first. The total count is not truncated. Match results by reaction, not
   /// by position. Returns an empty list if the message has no reactions.
@@ -1908,7 +1908,7 @@ class ChatManager {
   /// ~end
   ///
   /// ~chinese
-  /// 查询非空消息 ID [messageId] 对应的全部 Reaction。每个 Reaction 最多
+  /// 查询指定消息的全部 Reaction。[messageId] 不得为空或仅含空白。每个 Reaction 最多
   /// 返回 [limit] 个用户（1–50，默认 50），最新添加的在前，总人数不截断。
   /// 请按表情而非数组位置匹配结果。没有 Reaction 时返回空列表。
   ///
@@ -1919,8 +1919,8 @@ class ChatManager {
     required String messageId,
     int limit = 50,
   }) async {
-    if (messageId.isEmpty || limit < 1 || limit > 50) {
-      throw ChatError(110, 'Expected a non-empty messageId and limit 1–50.');
+    if (messageId.trim().isEmpty || limit < 1 || limit > 50) {
+      throw ChatError(110, 'Expected a non-blank messageId and limit 1–50.');
     }
     const method = ChatMethodKeys.fetchReactionDetailBatch;
     final result = await platform_interface.Client.instance.chatManager

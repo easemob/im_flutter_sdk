@@ -63,7 +63,17 @@ void main() {
 
   test('reject invalid inputs locally with 110, never clamp or dispatch',
       () async {
-    for (final pair in [('', 50), (id, -1), (id, 0), (id, 51), (id, 1 << 32)]) {
+    for (final pair in [
+      ('', 50),
+      ('  ', 50),
+      ('\t\n', 1),
+      ('\u00a0\u3000', 50),
+      ('\ufeff', 1),
+      (id, -1),
+      (id, 0),
+      (id, 51),
+      (id, 1 << 32)
+    ]) {
       await expectLater(
           ChatClient.getInstance.chatManager
               .fetchReactionDetailBatch(messageId: pair.$1, limit: pair.$2),

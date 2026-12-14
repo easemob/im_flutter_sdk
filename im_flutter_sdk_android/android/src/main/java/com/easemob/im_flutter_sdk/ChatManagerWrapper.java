@@ -987,7 +987,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
     private void fetchReactionDetailBatch(JSONObject params, String channelName, Result result) {
         Object msgId = params.opt("msgId");
         Object limit = params.opt("limit");
-        if (!(msgId instanceof String) || ((String) msgId).isEmpty()
+        if (!(msgId instanceof String) || ((String) msgId).matches("[\\p{Z}\\t-\\r\\u0085\\uFEFF]*")
                 || !(limit instanceof Integer) || (int) limit < 1 || (int) limit > 50) {
             onError(result, new HyphenateException(EMError.INVALID_PARAM, "Invalid message ID or limit."));
             return;
