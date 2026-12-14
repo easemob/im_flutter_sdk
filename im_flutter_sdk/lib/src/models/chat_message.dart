@@ -239,7 +239,8 @@ class ChatMessage {
   /// 不适用于透传、聊天室或子区消息。
   /// ~end
   bool get conversationUpdateEnabled => _conversationUpdateEnabled ?? true;
-  set conversationUpdateEnabled(bool value) => _conversationUpdateEnabled = value;
+  set conversationUpdateEnabled(bool value) =>
+      _conversationUpdateEnabled = value;
 
   /// ~english
   /// Whether the message counts towards unread totals. Disabling this does

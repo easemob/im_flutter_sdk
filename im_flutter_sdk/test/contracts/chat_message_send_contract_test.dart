@@ -147,6 +147,31 @@ void main() {
     }
   });
 
+  test('editing a controlled message sends the body, not the controls',
+      () async {
+    final original =
+        ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'old')
+          ..historyStorageEnabled = false
+          ..conversationUpdateEnabled = true
+          ..unreadEnabled = false;
+    final body = ChatTextMessageBody(content: 'edited');
+    final client = RecordingClient((_, method, arguments) async {
+      return {
+        method: {...original.toJson(), 'body': body.toJson()}
+      };
+    });
+    Client.instance = client;
+    final edited = await ChatClient.getInstance.chatManager.modifyMessage(
+      messageId: original.msgId,
+      msgBody: body,
+    );
+    final call = client.calls.single;
+    expect(call.method, 'modifyMessage');
+    expect(call.arguments, {'msgId': original.msgId, 'msgBody': body.toJson()});
+    expect(edited.historyStorageEnabled, isFalse);
+    expect(edited.unreadEnabled, isFalse);
+  });
+
   test('send and resend keep explicit true and false independent', () async {
     final message =
         ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'hi')
