@@ -81,7 +81,8 @@
     options.webSocketServer = aJson[@"webSocketServer"];
     options.webSocketPort = [aJson[@"webSocketPort"] intValue];
     options.restServer = aJson[@"restServer"];
-    options.dnsURL = aJson[@"dnsURL"];
+    // Match Dart ChatOptions.toJson key "dnsUrl" (fallback to legacy "dnsURL") (HIM-24754).
+    options.dnsURL = aJson[@"dnsUrl"] ?: aJson[@"dnsURL"];
     options.area = [aJson[@"areaCode"] intValue];
     options.customDeviceName = aJson[@"deviceName"];
     // 450
