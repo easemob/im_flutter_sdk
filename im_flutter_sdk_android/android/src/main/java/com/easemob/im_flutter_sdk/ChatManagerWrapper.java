@@ -204,7 +204,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
             public void onSuccess() {
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(msg));
+                    map.put("message", MessageHelper.toJson(msg, params));
                     map.put("localId", localId);
                     messageChannel.invokeMethod(MethodKey.onMessageSuccess, map);
                 });
@@ -227,7 +227,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                 data.put("description", desc);
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(msg));
+                    map.put("message", MessageHelper.toJson(msg, params));
                     map.put("localId", localId);
                     map.put("error", data);
                     messageChannel.invokeMethod(MethodKey.onMessageError, map);
@@ -236,7 +236,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
         });
         asyncRunnable(() -> {
             EMClient.getInstance().chatManager().sendMessage(msg);
-            onSuccess(result, channelName, MessageHelper.toJson(msg));
+            onSuccess(result, channelName, MessageHelper.toJson(msg, params));
         });
     }
 
@@ -245,6 +245,8 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
         EMMessage msg = EMClient.getInstance().chatManager().getMessage(tempMsg.getMsgId());
         if (msg == null) {
             msg = tempMsg;
+        } else {
+            MessageHelper.applyControls(msg, params);
         }
         msg.setStatus(EMMessage.Status.CREATE);
         EMMessage finalMsg = msg;
@@ -254,7 +256,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
             public void onSuccess() {
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(finalMsg));
+                    map.put("message", MessageHelper.toJson(finalMsg, params));
                     map.put("localId", localId);
                     messageChannel.invokeMethod(MethodKey.onMessageSuccess, map);
                 });
@@ -278,7 +280,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                 data.put("description", desc);
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(finalMsg));
+                    map.put("message", MessageHelper.toJson(finalMsg, params));
                     map.put("localId", localId);
                     map.put("error", data);
                     messageChannel.invokeMethod(MethodKey.onMessageError, map);
@@ -286,7 +288,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
             }
         });
         EMClient.getInstance().chatManager().sendMessage(msg);
-        asyncRunnable(() -> onSuccess(result, channelName, MessageHelper.toJson(finalMsg)));
+        asyncRunnable(() -> onSuccess(result, channelName, MessageHelper.toJson(finalMsg, params)));
     }
 
     private void ackMessageRead(JSONObject params, String channelName, Result result) throws JSONException {

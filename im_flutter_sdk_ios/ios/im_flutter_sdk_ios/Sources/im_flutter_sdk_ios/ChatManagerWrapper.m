@@ -294,12 +294,12 @@
                                         arguments:@{
                 @"error":[error toJson],
                 @"localId":msgId,
-                @"message":[message toJson]
+                @"message":[message toJsonWithSendOptions:param]
             }];
         }else {
             [weakSelf.messageChannel invokeMethod:ChatOnMessageSuccess
                                         arguments:@{
-                @"message":[message toJson],
+                @"message":[message toJsonWithSendOptions:param],
                 @"localId":msgId
             }];
         }
@@ -308,7 +308,7 @@
     [weakSelf wrapperCallBack:result
                   channelName:aChannelName
                         error:nil
-                       object:[msg toJson]];
+                       object:[msg toJsonWithSendOptions:param]];
 }
 
 - (void)resendMessage:(NSDictionary *)param
@@ -331,12 +331,12 @@
                                         arguments:@{
                 @"error":[error toJson],
                 @"localId":msgId,
-                @"message":[message toJson]
+                @"message":[message toJsonWithSendOptions:param]
             }];
         }else {
             [weakSelf.messageChannel invokeMethod:ChatOnMessageSuccess
                                         arguments:@{
-                @"message":[message toJson],
+                @"message":[message toJsonWithSendOptions:param],
                 @"localId":msgId
             }];
         }
@@ -345,7 +345,7 @@
     [weakSelf wrapperCallBack:result
                   channelName:aChannelName
                         error:nil
-                       object:[msg toJson]];
+                       object:[msg toJsonWithSendOptions:param]];
 }
 
 

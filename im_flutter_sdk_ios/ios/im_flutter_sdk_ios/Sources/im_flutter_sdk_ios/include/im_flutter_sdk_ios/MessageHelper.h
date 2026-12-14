@@ -12,6 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface EMChatMessage (Helper) <ModeToJson>
 + (EMChatMessage *)fromJson:(NSDictionary *)aJson;
+- (NSDictionary *)toJsonWithSendOptions:(nullable NSDictionary *)request;
 - (NSDictionary *)toJson;
 
 @end

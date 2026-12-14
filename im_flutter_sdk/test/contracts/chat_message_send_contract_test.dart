@@ -90,4 +90,77 @@ void main() {
       'receiverList': <String>['bob', 'carol'],
     });
   });
+
+  const keys = [
+    'conversationUpdateEnabled',
+    'unreadEnabled',
+    'historyStorageEnabled'
+  ];
+
+  test('all 27 combinations preserve presence across history and forwarding',
+      () {
+    const values = [null, true, false];
+    final source =
+        ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'hi');
+    for (final update in values) {
+      for (final unread in values) {
+        for (final history in values) {
+          final controls = {
+            if (update != null) keys[0]: update,
+            if (unread != null) keys[1]: unread,
+            if (history != null) keys[2]: history,
+          };
+          final received = ChatMessage.fromJson({
+            ...source.toJson(),
+            ...controls,
+            'hasRead': false,
+            'direction': MessageDirection.RECEIVE.index,
+          });
+          expect(received.conversationUpdateEnabled, update ?? true);
+          expect(received.unreadEnabled, unread ?? true);
+          expect(received.historyStorageEnabled, history ?? true);
+          expect(received.hasRead, isFalse);
+          final forwarded = ChatMessage.fromJson(received.toJson()).toJson();
+          expect({
+            for (final k in keys)
+              if (forwarded.containsKey(k)) k: forwarded[k]
+          }, controls);
+        }
+      }
+    }
+  });
+
+  test('reading defaults never opts commands, rooms or threads into controls',
+      () {
+    for (final message in [
+      ChatMessage.createCmdSendMessage(targetId: 'peer', action: 'test'),
+      ChatMessage.createTxtSendMessage(
+          targetId: 'room', content: 'hi', chatType: ChatType.ChatRoom),
+      ChatMessage.createTxtSendMessage(
+          targetId: 'thread', content: 'hi', chatType: ChatType.GroupChat)
+        ..isChatThreadMessage = true,
+    ]) {
+      expect(message.conversationUpdateEnabled, isTrue);
+      expect(message.unreadEnabled, isTrue);
+      expect(message.historyStorageEnabled, isTrue);
+      expect(message.toJson().keys.where(keys.contains), isEmpty);
+    }
+  });
+
+  test('send and resend keep explicit true and false independent', () async {
+    final message =
+        ChatMessage.createTxtSendMessage(targetId: 'peer', content: 'hi')
+          ..conversationUpdateEnabled = true
+          ..unreadEnabled = false;
+    final manager = ChatClient.getInstance.chatManager;
+    await manager.sendMessage(message);
+    final sent = recordingClient.calls.single.arguments as Map;
+    expect(sent[keys[0]], true);
+    expect(sent[keys[1]], false);
+    expect(sent.containsKey(keys[2]), false);
+    message.historyStorageEnabled = true;
+    await manager.resendMessage(message);
+    final resent = recordingClient.calls.last.arguments as Map;
+    expect(keys.map((key) => resent[key]), [true, false, true]);
+  });
 }
