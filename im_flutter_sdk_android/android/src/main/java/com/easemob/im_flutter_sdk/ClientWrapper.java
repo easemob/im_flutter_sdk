@@ -649,7 +649,8 @@ public class ClientWrapper extends Wrapper implements MethodCallHandler {
     }
     private void acceptInvitationAlways(JSONObject param, String channelName, Result result) throws JSONException {
         boolean acceptInvitationAlways = param.getBoolean("acceptInvitationAlways");
-        EMClient.getInstance().getOptions().setAutoAcceptGroupInvitation(acceptInvitationAlways);
+        // Set friend invitation auto-accept option instead of group invitation option (HIM-24706).
+        EMClient.getInstance().getOptions().setAcceptInvitationAlways(acceptInvitationAlways);
         asyncRunnable(()-> onSuccess(result, channelName, null));
     }
 
