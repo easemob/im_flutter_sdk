@@ -1758,11 +1758,13 @@ class ChatOptions {
   final String? loginExtension;
 
   /// ~english
-  /// Copies the options, retaining [dedicatedDomain] unless overridden.
+  /// Copies the options, retaining [apnsCertName], [pushKitCertName] and
+  /// the current [dedicatedDomain] unless a new domain is specified.
   /// ~end
   ///
   /// ~chinese
-  /// 复制配置，未指定新的 [dedicatedDomain] 时保留原专属域名。
+  /// 复制配置，保留 [apnsCertName] 和 [pushKitCertName]，未指定新的
+  /// [dedicatedDomain] 时保留原专属域名。
   /// ~end
   ChatOptions copyWith({
     String? dedicatedDomain,
@@ -1829,6 +1831,8 @@ class ChatOptions {
       autoLoadConversations: autoLoadConversations,
       useAgoraChatDomain: useAgoraChatDomain,
       dedicatedDomain: dedicatedDomain ?? this.dedicatedDomain,
+      apnsCertName: apnsCertName,
+      pushKitCertName: pushKitCertName,
       disconnectNotifyThreshold: disconnectNotifyThreshold,
       extSettings: extSettings ?? _extSettings,
       pushConfig: _pushConfig,
