@@ -178,6 +178,9 @@ class OptionsHelper {
             options.setAutoLoadAllConversations(json.getBoolean("autoLoadConversations"));
         }
         // 4.27.0
+        if (!json.isNull("dedicatedDomain")) {
+            options.setDedicatedDomain(json.getString("dedicatedDomain"));
+        }
         if (json.has("useAgoraChatDomain")) {
             options.setUseAgoraChatDomain(json.getBoolean("useAgoraChatDomain"));
         }

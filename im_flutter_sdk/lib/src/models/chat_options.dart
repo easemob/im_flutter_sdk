@@ -530,6 +530,19 @@ class ChatOptions {
   final bool useAgoraChatDomain;
 
   /// ~english
+  /// Dedicated domain set before initialization. A lowercase `api-` domain
+  /// takes precedence over legacy addresses and DNS. HTTPS and a trailing
+  /// slash are allowed. An invalid non-empty value fails login with error 110
+  /// instead of falling back to the public service.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 初始化前配置的专属域名，以小写 `api-` 开头，优先于旧地址与 DNS。
+  /// 支持 HTTPS 和尾斜线。非空且非法时登录返回错误 110，不回退到公网。
+  /// ~end
+  final String? dedicatedDomain;
+
+  /// ~english
   /// The disconnect notification smoothing threshold in seconds.
   ///
   /// Default is `10`. Setting a value <= 0 disables smoothing and triggers disconnect callbacks immediately.
@@ -955,6 +968,7 @@ class ChatOptions {
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
     bool useAgoraChatDomain = false,
+    String? dedicatedDomain,
     int disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
   }) : this._(
@@ -998,6 +1012,7 @@ class ChatOptions {
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
           useAgoraChatDomain: useAgoraChatDomain,
+          dedicatedDomain: dedicatedDomain,
           disconnectNotifyThreshold: disconnectNotifyThreshold,
           extSettings: extSettings,
         );
@@ -1256,6 +1271,7 @@ class ChatOptions {
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
     bool useAgoraChatDomain = false,
+    String? dedicatedDomain,
     int disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
   }) : this._(
@@ -1299,6 +1315,7 @@ class ChatOptions {
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
           useAgoraChatDomain: useAgoraChatDomain,
+          dedicatedDomain: dedicatedDomain,
           disconnectNotifyThreshold: disconnectNotifyThreshold,
           extSettings: extSettings,
         );
@@ -1559,6 +1576,7 @@ class ChatOptions {
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
     bool useAgoraChatDomain = false,
+    String? dedicatedDomain,
     int disconnectNotifyThreshold = 10,
   }) : this._(
           appKey: appKey,
@@ -1601,6 +1619,7 @@ class ChatOptions {
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
           useAgoraChatDomain: useAgoraChatDomain,
+          dedicatedDomain: dedicatedDomain,
           disconnectNotifyThreshold: disconnectNotifyThreshold,
         );
 
@@ -1645,6 +1664,7 @@ class ChatOptions {
     this.enableChatroomConversation = false,
     this.autoLoadConversations = true,
     this.useAgoraChatDomain = false,
+    this.dedicatedDomain,
     this.disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
     ChatPushConfig? pushConfig,
@@ -1715,6 +1735,7 @@ class ChatOptions {
 
     // 4.27.0
     data.putIfNotNull('useAgoraChatDomain', useAgoraChatDomain);
+    data.putIfNotNull('dedicatedDomain', dedicatedDomain);
     data.putIfNotNull('disconnectNotifyThreshold', disconnectNotifyThreshold);
 
     return data;
@@ -1736,7 +1757,15 @@ class ChatOptions {
   /// ~end
   final String? loginExtension;
 
+  /// ~english
+  /// Copies the options, retaining [dedicatedDomain] unless overridden.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 复制配置，未指定新的 [dedicatedDomain] 时保留原专属域名。
+  /// ~end
   ChatOptions copyWith({
+    String? dedicatedDomain,
     bool? usingHttpsOnly,
     String? loginExtension,
     bool? deleteMessageWhenLeaveRoom,
@@ -1799,6 +1828,7 @@ class ChatOptions {
       enableChatroomConversation: enableChatroomConversation,
       autoLoadConversations: autoLoadConversations,
       useAgoraChatDomain: useAgoraChatDomain,
+      dedicatedDomain: dedicatedDomain ?? this.dedicatedDomain,
       disconnectNotifyThreshold: disconnectNotifyThreshold,
       extSettings: extSettings ?? _extSettings,
       pushConfig: _pushConfig,

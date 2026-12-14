@@ -1,3 +1,6 @@
+## 4.27.0
+- 新增 `ChatOptions.dedicatedDomain`，初始化时透传专属域名；
+
 ## 4.25.0
 - 新增本地会话分页加载 `fetchConversationsFromDB` API；
 - `ChatOptions` 新增 `enableChatroomConversation`、`autoLoadConversations` 配置项；
