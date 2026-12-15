@@ -168,6 +168,7 @@
 #define EMErrorUserKickedByOtherDevice AgoraChatErrorUserKickedByOtherDevice
 #define EMErrorUserAuthenticationFailed AgoraChatErrorUserAuthenticationFailed
 #define EMErrorMessageInvalid AgoraChatErrorMessageInvalid
+#define EMErrorGeneral AgoraChatErrorGeneral
 #define EMErrorInvalidParam AgoraChatErrorInvalidParam
 
 #define EMClientDelegate AgoraChatClientDelegate

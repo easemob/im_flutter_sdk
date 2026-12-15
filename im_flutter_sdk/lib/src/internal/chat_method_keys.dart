@@ -109,6 +109,7 @@ class ChatMethodKeys {
   static const String removeReaction = "removeReaction";
   static const String fetchReactionList = "fetchReactionList";
   static const String fetchReactionDetail = "fetchReactionDetail";
+  static const String fetchReactionDetailBatch = "fetchReactionDetailBatch";
   static const String reportMessage = "reportMessage";
 
   static const String fetchConversationsFromServerWithPage =

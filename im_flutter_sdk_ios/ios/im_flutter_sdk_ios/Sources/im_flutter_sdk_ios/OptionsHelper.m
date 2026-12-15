@@ -110,6 +110,9 @@
     options.enableChatroomConversation = [aJson[@"enableChatroomConversation"] boolValue];
     options.autoLoadConversations = [aJson[@"autoLoadConversations"] boolValue];
     // 4.27.0
+    if ([aJson[@"dedicatedDomain"] isKindOfClass:NSString.class]) {
+        options.dedicatedDomain = aJson[@"dedicatedDomain"];
+    }
     if (aJson[@"useAgoraChatDomain"] && ![aJson[@"useAgoraChatDomain"] isKindOfClass:[NSNull class]]) {
         options.useAgoraChatDomain = [aJson[@"useAgoraChatDomain"] boolValue];
     }
