@@ -53,7 +53,7 @@ interface / android / ios 复用包未改动（冻结在 4.25.0）。
 | `python3 im_flutter_sdk_ohos/tool/check_method_keys.py`（双向一致性） | ✅ | 273 method keys / 52 event constants，diff 为空 |
 | 质量门禁 `FORMAT_BASE_SHA=HEAD bash tool/ci/run_quality.sh` | ✅ | 54 个单测全过；format/analyze/case mapping/contracts 通过；版本一致性输出 `HarmonyOS release line 1.16.0-ohos.1`，chatsdk `1.16.0` 同 major.minor |
 | 鸿蒙构建 `fvm flutter build hap --debug --no-codesign` | ✅ | 产物 `entry-default-unsigned.hap`。两次前置问题已解决：①新 worktree 缺 gitignored 的 `example/ohos/build-profile.json5`，从 `.example` 模板补齐；②hvigor `00306003` 拒绝含 `+` 的项目路径，worktree 目录已从 `ohos-1.16.0+1` 改为 `ohos-1.16.0-1`（分支名不变，见 troubleshooting 记录） |
-| 单设备 auto 脚本 positive（含新增 2 步） | ⏭️ | `hdc list targets` 无在线设备、`hdc tconn 127.0.0.1:5555` 连接失败（模拟器未启动），未执行；待设备可用后运行 `dart testing/single/auto_report.dart --platform ohos` |
+| 单设备 auto 脚本 positive（含新增 2 步） | ✅ | 2026-12-17 模拟器 Huawei_Phone（HarmonyOS 5.0.2 / API 14，`127.0.0.1:5555`）实跑，run `20261217022851`，18/18 步通过（含 `client_is_logged_in`/`client_is_auto_login` 均返回 `true`）；报告在 `artifacts/single/20261217022851/ohos/`。前置修复：原配置群已被服务端清理，重建测试群并同步 `config.local.json` + `env.dart` |
 
 ## 5. 验收表
 
@@ -69,4 +69,4 @@ interface / android / ios 复用包未改动（冻结在 4.25.0）。
 
 ## 代码状态
 
-未提交（worktree 分支 `ohos-1.16.0+1`，等待用户审查后由用户授权提交）。
+已提交：`bc6e34ec feat(ohos): add ChatClient isLoggedIn and isAutoLogin (1.16.0-ohos.1)`（2026-12-09）；2026-12-17 补齐单设备实机验证（见第 4 节），验证记录随本文件更新。
