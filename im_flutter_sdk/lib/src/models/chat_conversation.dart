@@ -352,9 +352,10 @@ class ChatConversation {
   ///
   /// This is a local operation and does not send read receipts to the server.
   ///
-  /// Param [timestamp] The Unix timestamp in milliseconds (inclusive).
+  /// Param [timestamp] A positive Unix timestamp in milliseconds (inclusive).
   ///
-  /// **Throws** A description of the exception. See [ChatError].
+  /// **Throws** [ChatError] with code 110 for a non-positive timestamp.
+  /// Native errors are preserved. If the native SDK returns `false` without an error, the code is 1 (general failure).
   /// ~end
   ///
   /// ~chinese
@@ -362,21 +363,23 @@ class ChatConversation {
   ///
   /// 该操作仅更新本地数据库与未读数，不向服务端发送已读回执。
   ///
-  /// Param [timestamp] Unix 毫秒时间戳（含边界）。
+  /// Param [timestamp] 大于 0 的 Unix 毫秒时间戳（含边界）。
   ///
-  /// **Throws** 如果有异常会在这里抛出，包含错误码和错误描述，详见 [ChatError]。
+  /// **Throws** 时间戳非正时抛出错误码为 110 的 [ChatError]。
+  /// 原生 SDK 返回的错误原样透传。若仅返回 `false` 而未提供错误信息，错误码为 1（通用失败）。
   /// ~end
   Future<void> markMessagesAsReadWithTimestamp(int timestamp) async {
-    try {
-      // Attach timestamp to the conversation payload before invoking native bridge.
-      Map req = _toJson();
-      req.putIfNotNull('timestamp', timestamp);
-      Map result = await platform_interface.Client.instance.conversationManager
-          .callNativeMethod(
-              ChatMethodKeys.markMessagesAsReadWithTimestamp, req);
-      ChatError.hasErrorFromResult(result);
-    } catch (e) {
-      rethrow;
+    if (timestamp <= 0) {
+      throw ChatError(110, 'Invalid timestamp');
+    }
+    const method = ChatMethodKeys.markMessagesAsReadWithTimestamp;
+    final req = _toJson()..['timestamp'] = timestamp;
+    final Map result = await platform_interface
+        .Client.instance.conversationManager
+        .callNativeMethod(method, req);
+    ChatError.hasErrorFromResult(result);
+    if (result[method] == false) {
+      throw ChatError(1, 'Failed to mark messages as read.');
     }
   }
 
