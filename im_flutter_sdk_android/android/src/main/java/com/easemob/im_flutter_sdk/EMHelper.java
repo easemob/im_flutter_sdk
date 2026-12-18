@@ -1415,7 +1415,8 @@ class ErrorHelper {
 class PushConfigsHelper {
     static Map<String, Object> toJson(EMPushConfigs pushConfigs) {
         Map<String, Object> data = new HashMap<>();
-        data.put("pushStyle", pushConfigs.getDisplayStyle() != EMPushManager.DisplayStyle.SimpleBanner);
+        // Serialize pushStyle as integer (0=Simple, 1=Summary) to match iOS and Dart ChatPushConfigs.fromJson (HIM-24755).
+        data.put("pushStyle", pushConfigs.getDisplayStyle() != EMPushManager.DisplayStyle.SimpleBanner ? 1 : 0);
         data.put("displayName", pushConfigs.getDisplayNickname());
         return data;
     }
