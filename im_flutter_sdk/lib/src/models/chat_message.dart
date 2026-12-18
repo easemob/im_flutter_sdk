@@ -222,6 +222,56 @@ class ChatMessage {
   /// ~end
   bool deliverOnlineOnly = false;
 
+  // 4.27.0: null means the sender did not specify the control.
+  bool? _conversationUpdateEnabled;
+  bool? _unreadEnabled;
+  bool? _historyStorageEnabled;
+
+  /// ~english
+  /// Whether the message updates the last message and conversation order.
+  /// Defaults to `true` without sending a flag. Set only on regular
+  /// one-to-one or group messages, not commands, chat rooms or threads.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 是否更新会话的最后一条消息和排序。
+  /// 默认返回 `true`，未设置时不发送此字段。仅普通单聊和群聊消息可设置，
+  /// 不适用于透传、聊天室或子区消息。
+  /// ~end
+  bool get conversationUpdateEnabled => _conversationUpdateEnabled ?? true;
+  set conversationUpdateEnabled(bool value) =>
+      _conversationUpdateEnabled = value;
+
+  /// ~english
+  /// Whether the message counts towards unread totals. Disabling this does
+  /// not mark the message as read.
+  /// Defaults to `true` without sending a flag. Set only on regular
+  /// one-to-one or group messages, not commands, chat rooms or threads.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 是否计入未读数。关闭计数不代表消息已读。
+  /// 默认返回 `true`，未设置时不发送此字段。仅普通单聊和群聊消息可设置，
+  /// 不适用于透传、聊天室或子区消息。
+  /// ~end
+  bool get unreadEnabled => _unreadEnabled ?? true;
+  set unreadEnabled(bool value) => _unreadEnabled = value;
+
+  /// ~english
+  /// Whether to store the message in cloud history. This does not affect
+  /// delivery or local storage.
+  /// Defaults to `true` without sending a flag. Set only on regular
+  /// one-to-one or group messages, not commands, chat rooms or threads.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 是否存储到云端历史。关闭后不影响消息投递和本地存储。
+  /// 默认返回 `true`，未设置时不发送此字段。仅普通单聊和群聊消息可设置，
+  /// 不适用于透传、聊天室或子区消息。
+  /// ~end
+  bool get historyStorageEnabled => _historyStorageEnabled ?? true;
+  set historyStorageEnabled(bool value) => _historyStorageEnabled = value;
+
   /// ~english
   /// The environment identifier for the message callback (webhook) route.
   ///
@@ -964,6 +1014,9 @@ class ChatMessage {
     }
     data.putIfNotNull('deliverOnlineOnly', deliverOnlineOnly);
     data.putIfNotNull('webhookEnv', webhookEnv);
+    data.putIfNotNull('conversationUpdateEnabled', _conversationUpdateEnabled);
+    data.putIfNotNull('unreadEnabled', _unreadEnabled);
+    data.putIfNotNull('historyStorageEnabled', _historyStorageEnabled);
     if (receiverList != null) {
       data.putIfNotNull('receiverList', receiverList);
     }
@@ -992,6 +1045,9 @@ class ChatMessage {
       ..onlineState = map["onlineState"] ?? true
       ..deliverOnlineOnly = map['deliverOnlineOnly'] ?? false
       ..webhookEnv = map["webhookEnv"]
+      .._conversationUpdateEnabled = map['conversationUpdateEnabled']
+      .._unreadEnabled = map['unreadEnabled']
+      .._historyStorageEnabled = map['historyStorageEnabled']
       ..status =
           MessageStatus.values[map["status"] ?? MessageStatus.CREATE.index]
       ..receiverList = map["receiverList"]?.cast<String>()

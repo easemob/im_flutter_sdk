@@ -1,3 +1,8 @@
+## 4.27.0
+- 新增 `fetchReactionDetailBatch`，批量获取单条消息各个 Reaction 的用户列表；
+- 新增消息会话更新、未读计数与云端历史存储控制，未设置时不发送控制字段；
+- 新增 `ChatOptions.dedicatedDomain`，初始化时透传专属域名，`copyWith` 保留顶层 APNs 和 PushKit 证书名称；
+
 ## 4.25.0
 - 新增本地会话分页加载 `fetchConversationsFromDB` API；
 - `ChatOptions` 新增 `enableChatroomConversation`、`autoLoadConversations` 配置项；

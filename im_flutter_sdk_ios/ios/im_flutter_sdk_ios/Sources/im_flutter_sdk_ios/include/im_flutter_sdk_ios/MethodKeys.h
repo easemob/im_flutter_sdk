@@ -27,6 +27,7 @@ static NSString *const ChatGetCurrentUser = @"getCurrentUser";
 static NSString *const ChatGetCurrentDeviceId = @"getCurrentDeviceId";
 static NSString *const ChatIsLoggedInBefore = @"isLoggedInBefore";
 static NSString *const ChatIsConnected = @"isConnected";
+static NSString *const ChatGetConnectionState = @"getConnectionState";
 
 static NSString *const ChatOnMultiDeviceGroupEvent = @"onMultiDeviceGroupEvent";
 static NSString *const ChatOnMultiDeviceContactEvent = @"onMultiDeviceContactEvent";
@@ -108,6 +109,7 @@ static NSString *const ChatAddReaction = @"addReaction";
 static NSString *const ChatRemoveReaction = @"removeReaction";
 static NSString *const ChatFetchReactionList = @"fetchReactionList";
 static NSString *const ChatFetchReactionDetail = @"fetchReactionDetail";
+static NSString *const ChatFetchReactionDetailBatch = @"fetchReactionDetailBatch";
 static NSString *const ChatReportMessage = @"reportMessage";
 static NSString *const ChatFetchConversationsFromServerWithPage = @"fetchConversationsFromServerWithPage";
 static NSString *const ChatRemoveMessagesFromServerWithMsgIds = @"removeMessagesFromServerWithMsgIds";
@@ -153,6 +155,7 @@ static NSString *const ChatOnMessageDeliveryAck = @"onMessageDeliveryAck";
 
 static NSString *const ChatGetUnreadMsgCount = @"getUnreadMsgCount";
 static NSString *const ChatMarkAllMsgsAsRead = @"markAllMessagesAsRead";
+static NSString *const ChatMarkMsgsAsReadWithTimestamp = @"markMessagesAsReadWithTimestamp";
 static NSString *const ChatMarkMsgAsRead = @"markMessageAsRead";
 static NSString *const ChatSyncConversationExt = @"syncConversationExt";
 static NSString *const ChatRemoveMsg = @"removeMessage";

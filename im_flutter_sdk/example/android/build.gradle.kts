@@ -2,6 +2,7 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven("https://download.shengwang.cn/maven/")
     }
 }
 
