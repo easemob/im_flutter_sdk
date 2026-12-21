@@ -104,6 +104,16 @@ static NSString *const ChatAddReaction = @"addReaction";
 static NSString *const ChatRemoveReaction = @"removeReaction";
 static NSString *const ChatFetchReactionList = @"fetchReactionList";
 static NSString *const ChatFetchReactionDetail = @"fetchReactionDetail";
+// 5.3.0
+static NSString *const ChatAddReactionV2 = @"addReactionV2";
+static NSString *const ChatUpdateReactionV2 = @"updateReactionV2";
+static NSString *const ChatRemoveReactionV2 = @"removeReactionV2";
+static NSString *const ChatGetReactionListV2 = @"getReactionListV2";
+static NSString *const ChatGetReactionLatestUsersV2 = @"getReactionLatestUsersV2";
+static NSString *const ChatGetReactionDetailV2 = @"getReactionDetailV2";
+static NSString *const ChatGetLocalReactionSummaryV2 = @"getLocalReactionSummaryV2";
+static NSString *const ChatGetLocalOwnReactionsV2 = @"getLocalOwnReactionsV2";
+static NSString *const ChatGetOwnReactionStateV2 = @"getOwnReactionStateV2";
 static NSString *const ChatRemoveMessagesFromServerWithMsgIds = @"removeMessagesFromServerWithMsgIds";
 static NSString *const ChatRemoveMessagesFromServerWithTs = @"removeMessagesFromServerWithTs";
 
@@ -123,6 +133,8 @@ static NSString *const ChatOnMessagesDelivered = @"onMessagesDelivered";
 static NSString *const ChatOnConversationUpdate = @"onConversationUpdate";
 
 static NSString *const ChatOnMessageReactionDidChange = @"messageReactionDidChange";
+// 5.3.0
+static NSString *const ChatOnReactionChangedV2 = @"onReactionChangedV2";
 
 static NSString *const onMessageContentChanged = @"onMessageContentChanged";
 

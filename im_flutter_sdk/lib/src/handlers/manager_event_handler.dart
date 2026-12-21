@@ -443,6 +443,16 @@ class ChatEventHandler {
       onMessageReactionDidChange;
 
   /// ~english
+  /// Occurs when the Reaction V2 data changes.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 消息表情回复（Reaction V2）变化监听器。
+  /// ~end
+  final void Function(List<ChatMessageReactionChangeV2> changes)?
+      onReactionChangedV2;
+
+  /// ~english
   /// Occurs when the message content is modified.
   /// ~end
   ///
@@ -528,6 +538,7 @@ class ChatEventHandler {
     this.onMessagesDelivered,
     this.onConversationsUpdate,
     this.onMessageReactionDidChange,
+    this.onReactionChangedV2,
     this.onMessageContentChanged,
     this.onMessagePinChanged,
     this.onMessagesRecalledInfo,
