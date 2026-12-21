@@ -93,6 +93,17 @@ class ChatMethodKeys {
   static const String removeReaction = "removeReaction";
   static const String fetchReactionList = "fetchReactionList";
   static const String fetchReactionDetail = "fetchReactionDetail";
+  // 5.3.0
+  static const String addReactionV2 = "addReactionV2";
+  static const String updateReactionV2 = "updateReactionV2";
+  static const String removeReactionV2 = "removeReactionV2";
+  static const String getReactionListV2 = "getReactionListV2";
+  static const String getReactionLatestUsersV2 = "getReactionLatestUsersV2";
+  static const String getReactionDetailV2 = "getReactionDetailV2";
+  static const String getLocalReactionSummaryV2 = "getLocalReactionSummaryV2";
+  static const String getLocalOwnReactionsV2 = "getLocalOwnReactionsV2";
+  static const String getOwnReactionStateV2 = "getOwnReactionStateV2";
+  static const String onReactionChangedV2 = "onReactionChangedV2";
   static const String removeMessagesFromServerWithMsgIds =
       "removeMessagesFromServerWithMsgIds";
   static const String removeMessagesFromServerWithTs =

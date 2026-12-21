@@ -404,6 +404,21 @@ class ChatOptions {
   /// ~end
   final int disconnectNotifyThreshold;
 
+  // 5.3.0
+
+  /// ~english
+  /// Whether to automatically fetch the latest users of each reaction when reactions change or messages are received.
+  ///
+  /// Defaults to `false`. This setting only takes effect during initialization.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 是否在 Reaction 变化或收到消息时自动获取每种 Reaction 的最新用户列表。
+  ///
+  /// 默认为 `false`。仅在初始化时设置生效。
+  /// ~end
+  final bool autoFetchReactionLatestUsers;
+
   /// ~english
   ///  Custom device name.
   /// ~end
@@ -759,6 +774,7 @@ class ChatOptions {
     bool autoLoadConversations = true,
     bool enableChatroomConversation = false,
     int disconnectNotifyThreshold = 10,
+    bool autoFetchReactionLatestUsers = false,
     String? deviceName,
     int? osType,
     bool useReplacedMessageContents = false,
@@ -799,6 +815,7 @@ class ChatOptions {
           autoLoadConversations: autoLoadConversations,
           enableChatroomConversation: enableChatroomConversation,
           disconnectNotifyThreshold: disconnectNotifyThreshold,
+          autoFetchReactionLatestUsers: autoFetchReactionLatestUsers,
           deviceName: deviceName,
           osType: osType,
           useReplacedMessageContents: useReplacedMessageContents,
@@ -1043,6 +1060,7 @@ class ChatOptions {
     bool autoLoadConversations = true,
     bool enableChatroomConversation = false,
     int disconnectNotifyThreshold = 10,
+    bool autoFetchReactionLatestUsers = false,
     String? deviceName,
     int? osType,
     bool useReplacedMessageContents = false,
@@ -1083,6 +1101,7 @@ class ChatOptions {
           autoLoadConversations: autoLoadConversations,
           enableChatroomConversation: enableChatroomConversation,
           disconnectNotifyThreshold: disconnectNotifyThreshold,
+          autoFetchReactionLatestUsers: autoFetchReactionLatestUsers,
           deviceName: deviceName,
           osType: osType,
           useReplacedMessageContents: useReplacedMessageContents,
@@ -1328,6 +1347,7 @@ class ChatOptions {
     bool autoLoadConversations = true,
     bool enableChatroomConversation = false,
     int disconnectNotifyThreshold = 10,
+    bool autoFetchReactionLatestUsers = false,
     String? deviceName,
     int? osType,
     bool useReplacedMessageContents = false,
@@ -1367,6 +1387,7 @@ class ChatOptions {
           autoLoadConversations: autoLoadConversations,
           enableChatroomConversation: enableChatroomConversation,
           disconnectNotifyThreshold: disconnectNotifyThreshold,
+          autoFetchReactionLatestUsers: autoFetchReactionLatestUsers,
           deviceName: deviceName,
           osType: osType,
           useReplacedMessageContents: useReplacedMessageContents,
@@ -1410,6 +1431,7 @@ class ChatOptions {
     this.autoLoadConversations = true,
     this.enableChatroomConversation = false,
     this.disconnectNotifyThreshold = 10,
+    this.autoFetchReactionLatestUsers = false,
     this.deviceName,
     this.osType,
     this.useReplacedMessageContents = false,
@@ -1494,6 +1516,9 @@ class ChatOptions {
     data['disconnectNotifyThreshold'] = disconnectNotifyThreshold;
     data['dohVendor'] = dohVendor;
 
+    // 5.3.0
+    data['autoFetchReactionLatestUsers'] = autoFetchReactionLatestUsers;
+
     return data;
   }
 
@@ -1532,6 +1557,7 @@ class ChatOptions {
     bool? autoLoadConversations,
     bool? enableChatroomConversation,
     int? disconnectNotifyThreshold,
+    bool? autoFetchReactionLatestUsers,
     bool? usingHttpsOnly,
     String? loginExtension,
     bool? deleteMessageWhenLeaveRoom,
@@ -1583,6 +1609,8 @@ class ChatOptions {
           enableChatroomConversation ?? this.enableChatroomConversation,
       disconnectNotifyThreshold:
           disconnectNotifyThreshold ?? this.disconnectNotifyThreshold,
+      autoFetchReactionLatestUsers:
+          autoFetchReactionLatestUsers ?? this.autoFetchReactionLatestUsers,
       deviceName: deviceName,
       osType: osType,
       useReplacedMessageContents: useReplacedMessageContents,

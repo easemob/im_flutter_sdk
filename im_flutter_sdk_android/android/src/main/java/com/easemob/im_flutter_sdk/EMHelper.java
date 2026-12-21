@@ -30,6 +30,14 @@ import com.hyphenate.chat.EMMessagePinInfo;
 import com.hyphenate.chat.EMMessageReaction;
 import com.hyphenate.chat.EMMessageReactionChange;
 import com.hyphenate.chat.EMMessageReactionOperation;
+// 5.3.0
+import com.hyphenate.chat.EMFetchReactionLatestUsersResultV2;
+import com.hyphenate.chat.EMFetchReactionResultV2;
+import com.hyphenate.chat.EMMessageReactionChangeV2;
+import com.hyphenate.chat.EMMessageReactionDetailV2;
+import com.hyphenate.chat.EMMessageReactionOperationV2;
+import com.hyphenate.chat.EMMessageReactionSummaryV2;
+import com.hyphenate.chat.EMMessageReactionV2;
 import com.hyphenate.chat.EMMucSharedFile;
 import com.hyphenate.chat.EMNormalFileMessageBody;
 import com.hyphenate.chat.EMOptions;
@@ -145,6 +153,10 @@ class OptionsHelper {
         // 5.2.0
         if (json.has("disconnectNotifyThreshold") && !json.isNull("disconnectNotifyThreshold")) {
             options.setDisconnectNotifyThreshold(json.getInt("disconnectNotifyThreshold"));
+        }
+        // 5.3.0
+        if (json.has("autoFetchReactionLatestUsers") && !json.isNull("autoFetchReactionLatestUsers")) {
+            options.setAutoFetchReactionLatestUsers(json.getBoolean("autoFetchReactionLatestUsers"));
         }
         // 4.24.0
         if (json.has("ntpServers")) {
@@ -1264,6 +1276,11 @@ class CursorResultHelper {
                     jsonList.add(MessageReactionHelper.toJson((EMMessageReaction) obj));
                 }
 
+                // 5.3.0
+                if (obj instanceof EMMessageReactionDetailV2) {
+                    jsonList.add(MessageReactionDetailV2Helper.toJson((EMMessageReactionDetailV2) obj));
+                }
+
                 if (obj instanceof EMChatThread) {
                     jsonList.add(ChatThreadHelper.toJson((EMChatThread) obj));
                 }
@@ -1515,6 +1532,107 @@ class MessageReactionOperationHelper {
         data.put("userId", operation.getUserId());
         data.put("reaction", operation.getReaction());
         data.put("operate", EnumTools.reactionOperationToInt(operation.getOperation()));
+        return data;
+    }
+}
+
+// 5.3.0
+class MessageReactionDetailV2Helper {
+    static Map<String, Object> toJson(EMMessageReactionDetailV2 detail) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("messageId", detail.getMessageId());
+        data.put("userId", detail.getUserId());
+        data.put("reaction", detail.getReaction());
+        data.put("score", detail.getScore());
+        data.put("ext", detail.getExt());
+        data.put("createdAt", detail.getCreatedAt());
+        data.put("updatedAt", detail.getUpdatedAt());
+        return data;
+    }
+}
+
+class MessageReactionV2Helper {
+    static Map<String, Object> toJson(EMMessageReactionV2 reaction) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("reaction", reaction.getReaction());
+        data.put("count", reaction.getCount());
+        data.put("scoreSum", reaction.getScoreSum());
+        data.put("firstReactionAt", reaction.getFirstReactionAt());
+        data.put("lastReactionAt", reaction.getLastReactionAt());
+        data.put("latestUsers", reaction.getLatestUsers());
+        return data;
+    }
+}
+
+class MessageReactionSummaryV2Helper {
+    static Map<String, Object> toJson(EMMessageReactionSummaryV2 summary) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("messageId", summary.getMessageId());
+        ArrayList<Map<String, Object>> reactions = new ArrayList<>();
+        if (summary.getReactions() != null) {
+            for (EMMessageReactionV2 reaction : summary.getReactions()) {
+                if (reaction != null) {
+                    reactions.add(MessageReactionV2Helper.toJson(reaction));
+                }
+            }
+        }
+        data.put("reactions", reactions);
+        return data;
+    }
+}
+
+class MessageReactionOperationV2Helper {
+    static Map<String, Object> toJson(EMMessageReactionOperationV2 operation) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("operation", operation.getOperation().ordinal());
+        data.put("detail", MessageReactionDetailV2Helper.toJson(operation.getDetail()));
+        return data;
+    }
+}
+
+class MessageReactionChangeV2Helper {
+    static Map<String, Object> toJson(EMMessageReactionChangeV2 change) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("messageId", change.getMessageId());
+        data.put("conversationType", change.getConversationType().ordinal());
+        data.put("conversationId", change.getConversationId());
+        data.put("summary", MessageReactionSummaryV2Helper.toJson(change.getSummary()));
+        data.put("ownReactions", change.getOwnReactions());
+        data.put("changedReactions", change.getChangedReactions());
+        List<EMMessageReactionOperationV2> operations = change.getOperations();
+        if (operations == null) {
+            data.put("operations", null);
+        } else {
+            ArrayList<Map<String, Object>> list = new ArrayList<>();
+            for (EMMessageReactionOperationV2 operation : operations) {
+                if (operation != null) {
+                    list.add(MessageReactionOperationV2Helper.toJson(operation));
+                }
+            }
+            data.put("operations", list);
+        }
+        return data;
+    }
+}
+
+class FetchReactionResultV2Helper {
+    static Map<String, Object> toJson(EMFetchReactionResultV2 result) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("summary", result.getSummary() == null ? null
+                : MessageReactionSummaryV2Helper.toJson(result.getSummary()));
+        data.put("ownReactions", result.getOwnReactions());
+        data.put("errorCode", result.getErrorCode());
+        data.put("errorDescription", result.getErrorDescription());
+        return data;
+    }
+}
+
+class FetchReactionLatestUsersResultV2Helper {
+    static Map<String, Object> toJson(EMFetchReactionLatestUsersResultV2 result) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("latestUsers", result.getLatestUsers());
+        data.put("errorCode", result.getErrorCode());
+        data.put("errorDescription", result.getErrorDescription());
         return data;
     }
 }
