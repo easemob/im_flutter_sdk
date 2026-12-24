@@ -133,6 +133,10 @@
     if (aJson[@"dataSyncType"] && ![aJson[@"dataSyncType"] isKindOfClass:[NSNull class]]) {
         options.dataSyncType = (EMDataSyncType)[aJson[@"dataSyncType"] integerValue];
     }
+    // 5.3.0
+    if (aJson[@"autoFetchReactionLatestUsers"] && ![aJson[@"autoFetchReactionLatestUsers"] isKindOfClass:[NSNull class]]) {
+        options.autoFetchReactionLatestUsers = [aJson[@"autoFetchReactionLatestUsers"] boolValue];
+    }
     // The certificate names can only be set here, at initialization time: both are read by the
     // native SDK when a device token is bound, and must not be modified while the app is running.
     if (aJson[@"apnsCertName"] && ![aJson[@"apnsCertName"] isKindOfClass:[NSNull class]]) {

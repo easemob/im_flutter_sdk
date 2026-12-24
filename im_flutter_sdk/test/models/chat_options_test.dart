@@ -71,4 +71,27 @@ void main() {
       expect(options.copyWith().toJson()['dataSyncType'], mask);
     }
   });
+
+  test('autoFetchReactionLatestUsers defaults to false and reaches native', () {
+    final defaults = ChatOptions.withAppKey('org#app');
+    expect(defaults.autoFetchReactionLatestUsers, isFalse);
+    expect(defaults.toJson()['autoFetchReactionLatestUsers'], isFalse);
+
+    final enabled = ChatOptions.withAppKey(
+      'org#app',
+      autoFetchReactionLatestUsers: true,
+    );
+    expect(enabled.autoFetchReactionLatestUsers, isTrue);
+    expect(enabled.toJson()['autoFetchReactionLatestUsers'], isTrue);
+    expect(
+      enabled.copyWith().toJson()['autoFetchReactionLatestUsers'],
+      isTrue,
+    );
+    expect(
+      enabled
+          .copyWith(autoFetchReactionLatestUsers: false)
+          .toJson()['autoFetchReactionLatestUsers'],
+      isFalse,
+    );
+  });
 }

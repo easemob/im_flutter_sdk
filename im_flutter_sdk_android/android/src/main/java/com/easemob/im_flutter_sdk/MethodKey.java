@@ -91,6 +91,16 @@ public class MethodKey {
     static final String removeReaction = "removeReaction";
     static final String fetchReactionList = "fetchReactionList";
     static final String fetchReactionDetail = "fetchReactionDetail";
+    // 5.3.0
+    static final String addReactionV2 = "addReactionV2";
+    static final String updateReactionV2 = "updateReactionV2";
+    static final String removeReactionV2 = "removeReactionV2";
+    static final String getReactionListV2 = "getReactionListV2";
+    static final String getReactionLatestUsersV2 = "getReactionLatestUsersV2";
+    static final String getReactionDetailV2 = "getReactionDetailV2";
+    static final String getLocalReactionSummaryV2 = "getLocalReactionSummaryV2";
+    static final String getLocalOwnReactionsV2 = "getLocalOwnReactionsV2";
+    static final String getOwnReactionStateV2 = "getOwnReactionStateV2";
     static final String removeMessagesFromServerWithMsgIds = "removeMessagesFromServerWithMsgIds";
     static final String removeMessagesFromServerWithTs = "removeMessagesFromServerWithTs";
 
@@ -108,6 +118,8 @@ public class MethodKey {
     static final String onConversationUpdate = "onConversationUpdate";
 
     static final String onMessageReactionDidChange = "messageReactionDidChange";
+    // 5.3.0
+    static final String onReactionChangedV2 = "onReactionChangedV2";
     static final String onMessageContentChanged = "onMessageContentChanged";
 
 
