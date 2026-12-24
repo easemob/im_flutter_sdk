@@ -16,6 +16,7 @@
 #import "CursorResultHelper.h"
 #import "MessageReactionHelper.h"
 #import "MessageReactionChangeHelper.h"
+#import "MessageReactionV2Helper.h"
 #import "FetchServerMessagesOptionHelper.h"
 #import "MessagePinInfoHelper.h"
 #import "RecallInfoHelper.h"
@@ -173,6 +174,42 @@
         [self fetchReactionDetail:call.arguments
                       channelName:call.method
                            result:result];
+    } else if ([ChatAddReactionV2 isEqualToString:call.method]) {
+        [self addReactionV2:call.arguments
+                channelName:call.method
+                     result:result];
+    } else if ([ChatUpdateReactionV2 isEqualToString:call.method]) {
+        [self updateReactionV2:call.arguments
+                   channelName:call.method
+                        result:result];
+    } else if ([ChatRemoveReactionV2 isEqualToString:call.method]) {
+        [self removeReactionV2:call.arguments
+                   channelName:call.method
+                        result:result];
+    } else if ([ChatGetReactionListV2 isEqualToString:call.method]) {
+        [self getReactionListV2:call.arguments
+                    channelName:call.method
+                         result:result];
+    } else if ([ChatGetReactionLatestUsersV2 isEqualToString:call.method]) {
+        [self getReactionLatestUsersV2:call.arguments
+                           channelName:call.method
+                                result:result];
+    } else if ([ChatGetReactionDetailV2 isEqualToString:call.method]) {
+        [self getReactionDetailV2:call.arguments
+                      channelName:call.method
+                           result:result];
+    } else if ([ChatGetLocalReactionSummaryV2 isEqualToString:call.method]) {
+        [self getLocalReactionSummaryV2:call.arguments
+                            channelName:call.method
+                                 result:result];
+    } else if ([ChatGetLocalOwnReactionsV2 isEqualToString:call.method]) {
+        [self getLocalOwnReactionsV2:call.arguments
+                         channelName:call.method
+                              result:result];
+    } else if ([ChatGetOwnReactionStateV2 isEqualToString:call.method]) {
+        [self getOwnReactionStateV2:call.arguments
+                        channelName:call.method
+                             result:result];
     } else if ([ChatRemoveMessagesFromServerWithMsgIds isEqualToString: call.method]) {
         [self removeMessagesFromServerWithMsgIds:call.arguments
                                      channelName:call.method
@@ -1046,6 +1083,208 @@
     }];
 }
 
+#pragma mark - 5.3.0 Reaction V2
+
+static NSString *ReactionV2String(id value) {
+    if (value == nil || value == [NSNull null]) {
+        return @"";
+    }
+    if ([value isKindOfClass:[NSString class]]) {
+        return value;
+    }
+    return [value description];
+}
+
+static NSString *ReactionV2NullableString(id value) {
+    if (value == nil || value == [NSNull null]) {
+        return nil;
+    }
+    if ([value isKindOfClass:[NSString class]]) {
+        return value;
+    }
+    return [value description];
+}
+
+- (void)addReactionV2:(NSDictionary *)param
+          channelName:(NSString *)aChannelName
+               result:(FlutterResult)result {
+    NSString *messageId = ReactionV2String(param[@"messageId"]);
+    NSDictionary *inputJson = [param[@"input"] isKindOfClass:[NSDictionary class]] ? param[@"input"] : nil;
+    EMReactionInputV2 *input = [[EMReactionInputV2 alloc] initWithReaction:ReactionV2String(inputJson[@"reaction"])];
+    if (inputJson[@"score"] != nil && inputJson[@"score"] != [NSNull null]) {
+        input.score = [inputJson[@"score"] intValue];
+    }
+    if (inputJson[@"ext"] != nil && inputJson[@"ext"] != [NSNull null]) {
+        input.ext = ReactionV2String(inputJson[@"ext"]);
+    }
+    EMAddReactionOptionV2 *option = nil;
+    NSDictionary *optionJson = [param[@"option"] isKindOfClass:[NSDictionary class]] ? param[@"option"] : nil;
+    if (optionJson != nil) {
+        option = [[EMAddReactionOptionV2 alloc] init];
+        if (optionJson[@"enforceUnique"] != nil) {
+            option.enforceUnique = [optionJson[@"enforceUnique"] boolValue];
+        }
+        if (optionJson[@"offlinePush"] != nil) {
+            option.offlinePush = [optionJson[@"offlinePush"] boolValue];
+        }
+    }
+    __weak typeof(self) weakSelf = self;
+    [EMClient.sharedClient.chatManager addReactionV2:input
+                                           toMessage:messageId
+                                              option:option
+                                          completion:^(EMError * _Nullable error) {
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:error
+                           object:nil];
+    }];
+}
+
+- (void)updateReactionV2:(NSDictionary *)param
+             channelName:(NSString *)aChannelName
+                  result:(FlutterResult)result {
+    NSString *messageId = ReactionV2String(param[@"messageId"]);
+    NSDictionary *updateJson = [param[@"update"] isKindOfClass:[NSDictionary class]] ? param[@"update"] : nil;
+    EMReactionUpdateV2 *update = [[EMReactionUpdateV2 alloc] initWithReaction:ReactionV2String(updateJson[@"reaction"])];
+    if (updateJson[@"score"] != nil && updateJson[@"score"] != [NSNull null]) {
+        update.score = [updateJson[@"score"] intValue];
+    }
+    if (updateJson[@"ext"] != nil && updateJson[@"ext"] != [NSNull null]) {
+        update.ext = ReactionV2String(updateJson[@"ext"]);
+    }
+    __weak typeof(self) weakSelf = self;
+    [EMClient.sharedClient.chatManager updateReactionV2:update
+                                              inMessage:messageId
+                                             completion:^(EMMessageReactionDetailV2 * _Nullable aDetail, EMError * _Nullable aError) {
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:aError
+                           object:[aDetail toJson]];
+    }];
+}
+
+- (void)removeReactionV2:(NSDictionary *)param
+             channelName:(NSString *)aChannelName
+                  result:(FlutterResult)result {
+    NSString *messageId = ReactionV2String(param[@"messageId"]);
+    NSString *reaction = ReactionV2String(param[@"reaction"]);
+    __weak typeof(self) weakSelf = self;
+    [EMClient.sharedClient.chatManager removeReactionV2:reaction
+                                            fromMessage:messageId
+                                             completion:^(EMMessageReactionDetailV2 * _Nullable aDetail, EMError * _Nullable aError) {
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:aError
+                           object:[aDetail toJson]];
+    }];
+}
+
+- (void)getReactionListV2:(NSDictionary *)param
+              channelName:(NSString *)aChannelName
+                   result:(FlutterResult)result {
+    NSArray *messageIds = [param[@"messageIds"] isKindOfClass:[NSArray class]] ? param[@"messageIds"] : @[];
+    __weak typeof(self) weakSelf = self;
+    [EMClient.sharedClient.chatManager getReactionListV2:messageIds
+                                              completion:^(NSDictionary<NSString *, EMFetchReactionResultV2 *> * _Nullable aResult, EMError * _Nullable aError) {
+        NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
+        for (NSString *key in aResult.allKeys) {
+            EMFetchReactionResultV2 *item = aResult[key];
+            if (item != nil) {
+                dictionary[key] = [item toJson];
+            }
+        }
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:aError
+                           object:dictionary];
+    }];
+}
+
+- (void)getReactionLatestUsersV2:(NSDictionary *)param
+                     channelName:(NSString *)aChannelName
+                          result:(FlutterResult)result {
+    NSArray *messageIds = [param[@"messageIds"] isKindOfClass:[NSArray class]] ? param[@"messageIds"] : @[];
+    __weak typeof(self) weakSelf = self;
+    [EMClient.sharedClient.chatManager getReactionLatestUsersV2:messageIds
+                                                     completion:^(NSDictionary<NSString *, EMFetchReactionLatestUsersResultV2 *> * _Nullable aResult, EMError * _Nullable aError) {
+        NSMutableDictionary *dictionary = [NSMutableDictionary dictionary];
+        for (NSString *key in aResult.allKeys) {
+            EMFetchReactionLatestUsersResultV2 *item = aResult[key];
+            if (item != nil) {
+                dictionary[key] = [item toJson];
+            }
+        }
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:aError
+                           object:dictionary];
+    }];
+}
+
+- (void)getReactionDetailV2:(NSDictionary *)param
+                channelName:(NSString *)aChannelName
+                     result:(FlutterResult)result {
+    NSString *messageId = ReactionV2String(param[@"messageId"]);
+    NSString *reaction = ReactionV2NullableString(param[@"reaction"]);
+    NSString *cursor = ReactionV2NullableString(param[@"cursor"]);
+    NSInteger pageSize = param[@"pageSize"] != nil ? [param[@"pageSize"] integerValue] : 20;
+    __weak typeof(self) weakSelf = self;
+    [EMClient.sharedClient.chatManager getReactionDetailV2:messageId
+                                                 reaction:reaction
+                                                   cursor:cursor
+                                                 pageSize:pageSize
+                                               completion:^(EMCursorResult<EMMessageReactionDetailV2 *> * _Nullable aResult, EMError * _Nullable aError) {
+        NSMutableDictionary *data = [NSMutableDictionary dictionary];
+        NSMutableArray *list = [NSMutableArray array];
+        if (aResult != nil) {
+            for (EMMessageReactionDetailV2 *detail in aResult.list) {
+                [list addObject:[detail toJson]];
+            }
+        }
+        data[@"list"] = list;
+        // iOS returns nil cursor on the last page; normalize to "" to match Android (contract §14).
+        data[@"cursor"] = aResult.cursor ?: @"";
+        [weakSelf wrapperCallBack:result
+                      channelName:aChannelName
+                            error:aError
+                           object:data];
+    }];
+}
+
+- (void)getLocalReactionSummaryV2:(NSDictionary *)param
+                     channelName:(NSString *)aChannelName
+                          result:(FlutterResult)result {
+    NSString *messageId = ReactionV2String(param[@"messageId"]);
+    EMMessageReactionSummaryV2 *summary = [EMClient.sharedClient.chatManager getLocalReactionSummaryV2:messageId];
+    [self wrapperCallBack:result
+              channelName:aChannelName
+                    error:nil
+                   object:[summary toJson]];
+}
+
+- (void)getLocalOwnReactionsV2:(NSDictionary *)param
+                   channelName:(NSString *)aChannelName
+                        result:(FlutterResult)result {
+    NSString *messageId = ReactionV2String(param[@"messageId"]);
+    NSArray<NSString *> *reactions = [EMClient.sharedClient.chatManager getLocalOwnReactionsV2:messageId];
+    [self wrapperCallBack:result
+              channelName:aChannelName
+                    error:nil
+                   object:reactions];
+}
+
+- (void)getOwnReactionStateV2:(NSDictionary *)param
+                  channelName:(NSString *)aChannelName
+                       result:(FlutterResult)result {
+    NSString *messageId = ReactionV2String(param[@"messageId"]);
+    NSString *reaction = ReactionV2String(param[@"reaction"]);
+    EMOwnReactionStateV2 state = [EMClient.sharedClient.chatManager getOwnReactionStateV2:reaction inMessage:messageId];
+    [self wrapperCallBack:result
+              channelName:aChannelName
+                    error:nil
+                   object:@(state)];
+}
+
 - (void)removeMessagesFromServerWithMsgIds:(NSDictionary *)param
                                channelName:(NSString *)aChannelName
                                     result:(FlutterResult)result {
@@ -1325,6 +1564,15 @@
     }
     
     [self.channel invokeMethod:ChatOnMessageReactionDidChange
+                     arguments:list];
+}
+
+- (void)messageReactionDidChangeV2:(NSArray<EMMessageReactionChangeV2 *> *)changes {
+    NSMutableArray *list = [NSMutableArray array];
+    for (EMMessageReactionChangeV2 *change in changes) {
+        [list addObject:[change toJson]];
+    }
+    [self.channel invokeMethod:ChatOnReactionChangedV2
                      arguments:list];
 }
 

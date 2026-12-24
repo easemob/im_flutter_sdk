@@ -17,6 +17,7 @@ export '../models/chat_message_read_receipt.dart';
 export '../models/chat_group_shared_file.dart';
 export '../models/chat_group.dart';
 export '../models/chat_message_reaction.dart';
+export '../models/chat_reaction_v2.dart';
 export '../models/reaction_operation.dart';
 export '../models/chat_message.dart';
 export '../models/chat_message_stream_chunk.dart';

@@ -1,3 +1,5 @@
+// ignore_for_file: constant_identifier_names
+
 /// ~english
 /// The error class defined by the SDK.
 /// ~end
@@ -7,6 +9,43 @@
 /// ~end
 class ChatError {
   ChatError(this.code, this.description);
+
+  /// ~english
+  /// The app has not enabled the Reaction service.
+  /// ~end
+  ///
+  /// ~chinese
+  /// App 未开通 Reaction 服务。
+  /// ~end
+  static const int REACTION_NOT_ENABLED = 1303;
+
+  /// ~english
+  /// The Reaction `ext` exceeds 1,024 bytes.
+  /// ~end
+  ///
+  /// ~chinese
+  /// Reaction 的 `ext` 超过 1,024 字节。
+  /// ~end
+  static const int REACTION_EXT_TOO_LARGE = 1307;
+
+  /// ~english
+  /// The Reaction record to update does not exist.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 要修改的 Reaction 记录不存在。
+  /// ~end
+  static const int REACTION_UPDATE_TARGET_NOT_FOUND = 1309;
+
+  /// ~english
+  /// The current user is not allowed to add or update a Reaction on the
+  /// message.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 当前用户无权对该消息添加或修改 Reaction。
+  /// ~end
+  static const int REACTION_MESSAGE_NOT_ALLOWED = 1311;
 
   /// ~english
   /// The error code.

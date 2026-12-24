@@ -36,4 +36,11 @@ void main() {
       returnsNormally,
     );
   });
+
+  test('Reaction V2 error codes match the contract', () {
+    expect(ChatError.REACTION_NOT_ENABLED, 1303);
+    expect(ChatError.REACTION_EXT_TOO_LARGE, 1307);
+    expect(ChatError.REACTION_UPDATE_TARGET_NOT_FOUND, 1309);
+    expect(ChatError.REACTION_MESSAGE_NOT_ALLOWED, 1311);
+  });
 }

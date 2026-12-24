@@ -51,6 +51,8 @@ class ChatManager {
         return _onConversationsUpdate(call.arguments);
       } else if (call.method == ChatMethodKeys.onMessageReactionDidChange) {
         return _messageReactionDidChange(call.arguments);
+      } else if (call.method == ChatMethodKeys.onReactionChangedV2) {
+        return _onReactionChangedV2(call.arguments);
       } else if (call.method == ChatMethodKeys.onMessageContentChanged) {
         return _onMessageContentChanged(call.arguments);
       } else if (call.method == ChatMethodKeys.onMessagePinChanged) {
@@ -139,6 +141,17 @@ class ChatManager {
 
     for (var item in _eventHandlesMap.values) {
       item.onMessageReactionDidChange?.call(list);
+    }
+  }
+
+  Future<void> _onReactionChangedV2(List reactionChangeList) async {
+    List<ChatMessageReactionChangeV2> list = [];
+    for (var reactionChange in reactionChangeList) {
+      list.add(ChatMessageReactionChangeV2.fromJson(reactionChange));
+    }
+
+    for (var item in _eventHandlesMap.values) {
+      item.onReactionChangedV2?.call(list);
     }
   }
 
@@ -1554,6 +1567,397 @@ class ChatManager {
   }
 
   /// ~english
+  /// Adds a reaction to a message (Reaction V2).
+  ///
+  /// Param [messageId] The message ID.
+  ///
+  /// Param [input] The reaction to add.
+  ///
+  /// Param [option] The options. Uses the defaults if omitted.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 为消息添加 Reaction（Reaction V2）。
+  ///
+  /// Param [messageId] 消息 ID。
+  ///
+  /// Param [input] 要添加的 Reaction。
+  ///
+  /// Param [option] 选项，不传时使用默认值。
+  ///
+  /// **Throws** 如果有异常会在此抛出，包括错误码和错误信息，详见 [ChatError]。
+  /// ~end
+  Future<void> addReactionV2({
+    required String messageId,
+    required ChatReactionInputV2 input,
+    ChatAddReactionOptionV2? option,
+  }) async {
+    _checkReactionStrings([messageId, input.reaction, input.ext]);
+    _checkReactionInt32(input.score, 'score');
+    try {
+      Map req = {"messageId": messageId, "input": input.toJson()};
+      if (option != null) {
+        req["option"] = option.toJson();
+      }
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.addReactionV2, req);
+      ChatError.hasErrorFromResult(result);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Updates an existing reaction of the current user on a message
+  /// (Reaction V2).
+  ///
+  /// Param [messageId] The message ID.
+  ///
+  /// Param [update] The reaction and the new score and/or ext.
+  ///
+  /// **Return** The updated record.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 修改当前用户在某条消息上已有的 Reaction（Reaction V2）。
+  ///
+  /// Param [messageId] 消息 ID。
+  ///
+  /// Param [update] Reaction 标识以及新的分值和/或自定义内容。
+  ///
+  /// **Return** 修改后的记录。
+  ///
+  /// **Throws** 如果有异常会在此抛出，包括错误码和错误信息，详见 [ChatError]。
+  /// ~end
+  Future<ChatMessageReactionDetailV2> updateReactionV2({
+    required String messageId,
+    required ChatReactionUpdateV2 update,
+  }) async {
+    _checkReactionStrings([messageId, update.reaction, update.ext]);
+    _checkReactionInt32(update.score, 'score');
+    try {
+      Map req = {"messageId": messageId, "update": update.toJson()};
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.updateReactionV2, req);
+      ChatError.hasErrorFromResult(result);
+      final data = result[ChatMethodKeys.updateReactionV2];
+      return ChatMessageReactionDetailV2.fromJson(data ?? {});
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Removes one reaction of the current user from a message (Reaction V2).
+  ///
+  /// Param [messageId] The message ID.
+  ///
+  /// Param [reaction] The reaction identifier.
+  ///
+  /// **Return** The removed record, or `null` if the record did not exist.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 删除当前用户在某条消息上的一种 Reaction（Reaction V2）。
+  ///
+  /// Param [messageId] 消息 ID。
+  ///
+  /// Param [reaction] Reaction 标识。
+  ///
+  /// **Return** 被删除的记录；记录原本不存在时返回 `null`。
+  ///
+  /// **Throws** 如果有异常会在此抛出，包括错误码和错误信息，详见 [ChatError]。
+  /// ~end
+  Future<ChatMessageReactionDetailV2?> removeReactionV2({
+    required String messageId,
+    required String reaction,
+  }) async {
+    _checkReactionStrings([messageId, reaction]);
+    try {
+      Map req = {"messageId": messageId, "reaction": reaction};
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.removeReactionV2, req);
+      ChatError.hasErrorFromResult(result);
+      final data = result[ChatMethodKeys.removeReactionV2];
+      if (data != null) {
+        return ChatMessageReactionDetailV2.fromJson(data);
+      }
+      return null;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Fetches the reaction summaries and the reactions added by the current
+  /// user for messages in a batch (Reaction V2).
+  ///
+  /// Param [messageIds] The message IDs, 1 to 20 per call.
+  ///
+  /// **Return** The results keyed by message ID.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 批量获取消息的 Reaction 汇总和当前用户添加的 Reaction（Reaction V2）。
+  ///
+  /// Param [messageIds] 消息 ID 列表，单次 1 到 20 条。
+  ///
+  /// **Return** 以消息 ID 为键的结果映射。
+  ///
+  /// **Throws** 如果有异常会在此抛出，包括错误码和错误信息，详见 [ChatError]。
+  /// ~end
+  Future<Map<String, ChatFetchReactionResultV2>> fetchReactionListV2({
+    required List<String> messageIds,
+  }) async {
+    _checkReactionStrings(messageIds);
+    try {
+      Map req = {"messageIds": messageIds};
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.getReactionListV2, req);
+      ChatError.hasErrorFromResult(result);
+      Map<String, ChatFetchReactionResultV2> ret = {};
+      final data = result[ChatMethodKeys.getReactionListV2];
+      if (data is Map) {
+        data.forEach((key, value) {
+          ret[key.toString()] = ChatFetchReactionResultV2.fromJson(value ?? {});
+        });
+      }
+      return ret;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Fetches the latest users of each reaction on messages in a batch
+  /// (Reaction V2).
+  ///
+  /// Param [messageIds] The message IDs, 1 to 20 per call.
+  ///
+  /// **Return** The results keyed by message ID.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 批量获取消息上每种 Reaction 的最新用户（Reaction V2）。
+  ///
+  /// Param [messageIds] 消息 ID 列表，单次 1 到 20 条。
+  ///
+  /// **Return** 以消息 ID 为键的结果映射。
+  ///
+  /// **Throws** 如果有异常会在此抛出，包括错误码和错误信息，详见 [ChatError]。
+  /// ~end
+  Future<Map<String, ChatFetchReactionLatestUsersResultV2>>
+      fetchReactionLatestUsersV2({
+    required List<String> messageIds,
+  }) async {
+    _checkReactionStrings(messageIds);
+    try {
+      Map req = {"messageIds": messageIds};
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.getReactionLatestUsersV2, req);
+      ChatError.hasErrorFromResult(result);
+      Map<String, ChatFetchReactionLatestUsersResultV2> ret = {};
+      final data = result[ChatMethodKeys.getReactionLatestUsersV2];
+      if (data is Map) {
+        data.forEach((key, value) {
+          ret[key.toString()] =
+              ChatFetchReactionLatestUsersResultV2.fromJson(value ?? {});
+        });
+      }
+      return ret;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Fetches the reaction details of a message with pagination
+  /// (Reaction V2).
+  ///
+  /// Param [messageId] The message ID.
+  ///
+  /// Param [reaction] The reaction identifier. Pass `null` or `""` to get all
+  /// reactions.
+  ///
+  /// Param [cursor] The cursor. Do not pass it for the first page.
+  ///
+  /// Param [pageSize] The page size. The range is [1, 50]. Defaults to `20`.
+  ///
+  /// **Return** The reaction details and the cursor of the next page.
+  ///
+  /// **Throws** A description of the exception. See [ChatError].
+  /// ~end
+  ///
+  /// ~chinese
+  /// 分页获取消息的 Reaction 详情（Reaction V2）。
+  ///
+  /// Param [messageId] 消息 ID。
+  ///
+  /// Param [reaction] Reaction 标识。传 `null` 或 `""` 获取全部 Reaction。
+  ///
+  /// Param [cursor] 游标，首次获取可不传。
+  ///
+  /// Param [pageSize] 每页数量，范围 [1, 50]，默认为 `20`。
+  ///
+  /// **Return** Reaction 详情以及下一页的游标。
+  ///
+  /// **Throws** 如果有异常会在此抛出，包括错误码和错误信息，详见 [ChatError]。
+  /// ~end
+  Future<ChatCursorResult<ChatMessageReactionDetailV2>> fetchReactionDetailV2({
+    required String messageId,
+    String? reaction,
+    String? cursor,
+    int pageSize = 20,
+  }) async {
+    _checkReactionStrings([messageId, reaction, cursor]);
+    _checkReactionInt32(pageSize, 'pageSize');
+    try {
+      Map req = {"messageId": messageId, "pageSize": pageSize};
+      req.putIfNotNull("reaction", reaction);
+      req.putIfNotNull("cursor", cursor);
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.getReactionDetailV2, req);
+      ChatError.hasErrorFromResult(result);
+      final data = result[ChatMethodKeys.getReactionDetailV2];
+      if (data != null) {
+        return ChatCursorResult<ChatMessageReactionDetailV2>.fromJson(
+          data,
+          dataItemCallback: (value) {
+            return ChatMessageReactionDetailV2.fromJson(value);
+          },
+        );
+      } else {
+        return ChatCursorResult<ChatMessageReactionDetailV2>("", []);
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Reads the locally cached reaction summary of a message
+  /// (Reaction V2).
+  ///
+  /// Param [messageId] The message ID.
+  ///
+  /// **Return** The cached summary, or `null` if nothing is cached.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 读取本地缓存的某条消息的 Reaction 汇总（Reaction V2）。
+  ///
+  /// Param [messageId] 消息 ID。
+  ///
+  /// **Return** 缓存的汇总；没有缓存时返回 `null`。
+  /// ~end
+  Future<ChatMessageReactionSummaryV2?> getLocalReactionSummaryV2({
+    required String messageId,
+  }) async {
+    _checkReactionStrings([messageId]);
+    try {
+      Map req = {"messageId": messageId};
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.getLocalReactionSummaryV2, req);
+      ChatError.hasErrorFromResult(result);
+      final data = result[ChatMethodKeys.getLocalReactionSummaryV2];
+      if (data != null) {
+        return ChatMessageReactionSummaryV2.fromJson(data);
+      }
+      return null;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Reads the locally cached reactions added by the current user on a message
+  /// (Reaction V2).
+  ///
+  /// Param [messageId] The message ID.
+  ///
+  /// **Return** The reactions, or `null` if the current user's state is
+  /// unknown.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 读取本地缓存的当前用户在某条消息上添加的 Reaction（Reaction V2）。
+  ///
+  /// Param [messageId] 消息 ID。
+  ///
+  /// **Return** Reaction 列表；当前用户状态未知时返回 `null`。
+  /// ~end
+  Future<List<String>?> getLocalOwnReactionsV2({
+    required String messageId,
+  }) async {
+    _checkReactionStrings([messageId]);
+    try {
+      Map req = {"messageId": messageId};
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.getLocalOwnReactionsV2, req);
+      ChatError.hasErrorFromResult(result);
+      final data = result[ChatMethodKeys.getLocalOwnReactionsV2];
+      if (data is List) {
+        return data.map((e) => e.toString()).toList();
+      }
+      return null;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
+  /// Reads the current user's state of one reaction on a message
+  /// (Reaction V2).
+  ///
+  /// Param [messageId] The message ID.
+  ///
+  /// Param [reaction] The reaction identifier.
+  ///
+  /// **Return** The state of the current user.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 读取当前用户在某条消息上对某种 Reaction 的状态（Reaction V2）。
+  ///
+  /// Param [messageId] 消息 ID。
+  ///
+  /// Param [reaction] Reaction 标识。
+  ///
+  /// **Return** 当前用户的状态。
+  /// ~end
+  Future<ChatOwnReactionStateV2> getOwnReactionStateV2({
+    required String messageId,
+    required String reaction,
+  }) async {
+    _checkReactionStrings([messageId, reaction]);
+    try {
+      Map req = {"messageId": messageId, "reaction": reaction};
+      Map result = await platform_interface.Client.instance.chatManager
+          .callNativeMethod(ChatMethodKeys.getOwnReactionStateV2, req);
+      ChatError.hasErrorFromResult(result);
+      final state = result[ChatMethodKeys.getOwnReactionStateV2];
+      if (state == 1) {
+        return ChatOwnReactionStateV2.Added;
+      } else if (state == 2) {
+        return ChatOwnReactionStateV2.NotAdded;
+      }
+      return ChatOwnReactionStateV2.Unknown;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// ~english
   /// Translates a text message.
   ///
   /// Param [msg] The message object for translation.
@@ -2321,5 +2725,22 @@ class MessageCallBackManager {
 
   void clearAllMessageEvents() {
     cacheHandleMap.clear();
+  }
+}
+
+// Dart combines valid surrogate pairs into one rune. Lone surrogates would
+// otherwise reach the iOS JSON decoder as invalid string escapes.
+void _checkReactionStrings(List<String?> values) {
+  for (final value in values) {
+    if (value != null &&
+        value.runes.any((rune) => rune >= 0xD800 && rune <= 0xDFFF)) {
+      throw ChatError(110, 'Invalid UTF-16 in Reaction V2 parameters');
+    }
+  }
+}
+
+void _checkReactionInt32(int? value, String field) {
+  if (value != null && (value < -0x80000000 || value > 0x7FFFFFFF)) {
+    throw ChatError(110, '$field must be a signed 32-bit integer');
   }
 }

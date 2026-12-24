@@ -115,6 +115,24 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                 fetchReactionList(params, call.method, result);
             } else if (MethodKey.fetchReactionDetail.equals(call.method)) {
                 fetchReactionDetail(params, call.method, result);
+            } else if (MethodKey.addReactionV2.equals(call.method)) {
+                addReactionV2(params, call.method, result);
+            } else if (MethodKey.updateReactionV2.equals(call.method)) {
+                updateReactionV2(params, call.method, result);
+            } else if (MethodKey.removeReactionV2.equals(call.method)) {
+                removeReactionV2(params, call.method, result);
+            } else if (MethodKey.getReactionListV2.equals(call.method)) {
+                getReactionListV2(params, call.method, result);
+            } else if (MethodKey.getReactionLatestUsersV2.equals(call.method)) {
+                getReactionLatestUsersV2(params, call.method, result);
+            } else if (MethodKey.getReactionDetailV2.equals(call.method)) {
+                getReactionDetailV2(params, call.method, result);
+            } else if (MethodKey.getLocalReactionSummaryV2.equals(call.method)) {
+                getLocalReactionSummaryV2(params, call.method, result);
+            } else if (MethodKey.getLocalOwnReactionsV2.equals(call.method)) {
+                getLocalOwnReactionsV2(params, call.method, result);
+            } else if (MethodKey.getOwnReactionStateV2.equals(call.method)) {
+                getOwnReactionStateV2(params, call.method, result);
             } else if (MethodKey.removeMessagesFromServerWithMsgIds.equals(call.method)) {
                 removeMessagesFromServerWithMsgIds(params, call.method, result);
             } else if (MethodKey.removeMessagesFromServerWithTs.equals(call.method)) {
@@ -910,6 +928,166 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
         });
     }
 
+    // 5.3.0
+    private void addReactionV2(JSONObject params, String channelName, Result result) throws JSONException {
+        String messageId = params.optString("messageId");
+        JSONObject inputJson = params.optJSONObject("input");
+        EMReactionInputV2 input = new EMReactionInputV2(inputJson != null ? inputJson.optString("reaction") : "");
+        if (inputJson != null) {
+            if (inputJson.has("score") && !inputJson.isNull("score")) {
+                input.setScore(inputJson.optInt("score", 1));
+            }
+            if (inputJson.has("ext") && !inputJson.isNull("ext")) {
+                input.setExt(inputJson.optString("ext"));
+            }
+        }
+        EMAddReactionOptionV2 option = null;
+        JSONObject optionJson = params.optJSONObject("option");
+        if (optionJson != null) {
+            option = new EMAddReactionOptionV2();
+            if (optionJson.has("enforceUnique")) {
+                option.setEnforceUnique(optionJson.optBoolean("enforceUnique", false));
+            }
+            if (optionJson.has("offlinePush")) {
+                option.setOfflinePush(optionJson.optBoolean("offlinePush", false));
+            }
+        }
+        EMClient.getInstance().chatManager().asyncAddReactionV2(messageId, input, option,
+                new EMWrapperCallBack(result, channelName, null));
+    }
+
+    private void updateReactionV2(JSONObject params, String channelName, Result result) throws JSONException {
+        String messageId = params.optString("messageId");
+        JSONObject updateJson = params.optJSONObject("update");
+        EMReactionUpdateV2 update = new EMReactionUpdateV2(updateJson != null ? updateJson.optString("reaction") : "");
+        if (updateJson != null) {
+            if (updateJson.has("score") && !updateJson.isNull("score")) {
+                update.setScore(updateJson.optInt("score"));
+            }
+            if (updateJson.has("ext") && !updateJson.isNull("ext")) {
+                update.setExt(updateJson.optString("ext"));
+            }
+        }
+        EMClient.getInstance().chatManager().asyncUpdateReactionV2(messageId, update,
+                new EMValueWrapperCallBack<EMMessageReactionDetailV2>(result, channelName) {
+                    @Override
+                    public void onSuccess(EMMessageReactionDetailV2 object) {
+                        updateObject(object == null ? null : MessageReactionDetailV2Helper.toJson(object));
+                    }
+                });
+    }
+
+    private void removeReactionV2(JSONObject params, String channelName, Result result) throws JSONException {
+        String messageId = params.optString("messageId");
+        String reaction = params.optString("reaction");
+        EMClient.getInstance().chatManager().asyncRemoveReactionV2(messageId, reaction,
+                new EMValueWrapperCallBack<EMMessageReactionDetailV2>(result, channelName) {
+                    @Override
+                    public void onSuccess(EMMessageReactionDetailV2 object) {
+                        updateObject(object == null ? null : MessageReactionDetailV2Helper.toJson(object));
+                    }
+                });
+    }
+
+    private void getReactionListV2(JSONObject params, String channelName, Result result) throws JSONException {
+        List<String> messageIds = new ArrayList<>();
+        JSONArray ja = params.optJSONArray("messageIds");
+        if (ja != null) {
+            for (int i = 0; i < ja.length(); i++) {
+                messageIds.add(ja.optString(i));
+            }
+        }
+        EMClient.getInstance().chatManager().asyncGetReactionListV2(messageIds,
+                new EMValueWrapperCallBack<Map<String, EMFetchReactionResultV2>>(result, channelName) {
+                    @Override
+                    public void onSuccess(Map<String, EMFetchReactionResultV2> object) {
+                        HashMap<String, Map<String, Object>> map = new HashMap<>();
+                        if (object != null) {
+                            for (Map.Entry<String, EMFetchReactionResultV2> entry : object.entrySet()) {
+                                if (entry.getValue() != null) {
+                                    map.put(entry.getKey(), FetchReactionResultV2Helper.toJson(entry.getValue()));
+                                }
+                            }
+                        }
+                        updateObject(map);
+                    }
+                });
+    }
+
+    private void getReactionLatestUsersV2(JSONObject params, String channelName, Result result) throws JSONException {
+        List<String> messageIds = new ArrayList<>();
+        JSONArray ja = params.optJSONArray("messageIds");
+        if (ja != null) {
+            for (int i = 0; i < ja.length(); i++) {
+                messageIds.add(ja.optString(i));
+            }
+        }
+        EMClient.getInstance().chatManager().asyncGetReactionLatestUsersV2(messageIds,
+                new EMValueWrapperCallBack<Map<String, EMFetchReactionLatestUsersResultV2>>(result, channelName) {
+                    @Override
+                    public void onSuccess(Map<String, EMFetchReactionLatestUsersResultV2> object) {
+                        HashMap<String, Map<String, Object>> map = new HashMap<>();
+                        if (object != null) {
+                            for (Map.Entry<String, EMFetchReactionLatestUsersResultV2> entry : object.entrySet()) {
+                                if (entry.getValue() != null) {
+                                    map.put(entry.getKey(),
+                                            FetchReactionLatestUsersResultV2Helper.toJson(entry.getValue()));
+                                }
+                            }
+                        }
+                        updateObject(map);
+                    }
+                });
+    }
+
+    private void getReactionDetailV2(JSONObject params, String channelName, Result result) throws JSONException {
+        String messageId = params.optString("messageId");
+        String reaction = null;
+        if (params.has("reaction") && !params.isNull("reaction")) {
+            reaction = params.optString("reaction");
+        }
+        String cursor = null;
+        if (params.has("cursor") && !params.isNull("cursor")) {
+            cursor = params.optString("cursor");
+        }
+        int pageSize = params.optInt("pageSize", 20);
+        EMClient.getInstance().chatManager().asyncGetReactionDetailV2(messageId, reaction, cursor, pageSize,
+                new EMValueWrapperCallBack<EMCursorResult<EMMessageReactionDetailV2>>(result, channelName) {
+                    @Override
+                    public void onSuccess(EMCursorResult<EMMessageReactionDetailV2> object) {
+                        if (object == null) {
+                            Map<String, Object> data = new HashMap<>();
+                            data.put("cursor", "");
+                            data.put("list", new ArrayList<>());
+                            updateObject(data);
+                            return;
+                        }
+                        updateObject(CursorResultHelper.toJson(object));
+                    }
+                });
+    }
+
+    private void getLocalReactionSummaryV2(JSONObject params, String channelName, Result result) throws JSONException {
+        String messageId = params.optString("messageId");
+        EMMessageReactionSummaryV2 summary =
+                EMClient.getInstance().chatManager().getLocalReactionSummaryV2(messageId);
+        onSuccess(result, channelName, summary == null ? null : MessageReactionSummaryV2Helper.toJson(summary));
+    }
+
+    private void getLocalOwnReactionsV2(JSONObject params, String channelName, Result result) throws JSONException {
+        String messageId = params.optString("messageId");
+        List<String> reactions = EMClient.getInstance().chatManager().getLocalOwnReactionsV2(messageId);
+        onSuccess(result, channelName, reactions);
+    }
+
+    private void getOwnReactionStateV2(JSONObject params, String channelName, Result result) throws JSONException {
+        String messageId = params.optString("messageId");
+        String reaction = params.optString("reaction");
+        EMOwnReactionStateV2 state =
+                EMClient.getInstance().chatManager().getOwnReactionStateV2(messageId, reaction);
+        onSuccess(result, channelName, state == null ? EMOwnReactionStateV2.UNKNOWN.ordinal() : state.ordinal());
+    }
+
     private void pinConversation(JSONObject params, String channelName, Result result) throws JSONException {
         String convId = params.optString("convId");
         boolean isPinned = params.optBoolean("isPinned", false);
@@ -1078,6 +1256,15 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                     list.add(MessageReactionChangeHelper.toJson(change));
                 }
                 post(() -> channel.invokeMethod(MethodKey.onMessageReactionDidChange, list));
+            }
+
+            @Override
+            public void onReactionChangedV2(List<EMMessageReactionChangeV2> changes) {
+                ArrayList<Map<String, Object>> list = new ArrayList<>();
+                for (EMMessageReactionChangeV2 change : changes) {
+                    list.add(MessageReactionChangeV2Helper.toJson(change));
+                }
+                post(() -> channel.invokeMethod(MethodKey.onReactionChangedV2, list));
             }
 
             @Override
