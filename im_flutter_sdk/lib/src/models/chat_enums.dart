@@ -1227,3 +1227,39 @@ extension ChatGroupPermissionTypeExtension on ChatGroupPermissionType {
     return ChatGroupPermissionType.values[type + 1];
   }
 }
+
+/// ~english
+/// The connection state of the SDK to the chat server.
+/// ~end
+///
+/// ~chinese
+/// SDK 与聊天服务器的连接状态枚举。
+/// ~end
+enum ChatConnectionState {
+  /// ~english
+  /// Disconnected from the server.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 未连接：SDK 未初始化、已登出或连接已断开。
+  /// ~end
+  disconnected,
+
+  /// ~english
+  /// Connecting to the server.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 正在连接：SDK 正在建立与服务器的连接。
+  /// ~end
+  connecting,
+
+  /// ~english
+  /// Connected to the server.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 已连接：与服务器连接正常，可收发消息。
+  /// ~end
+  connected,
+}

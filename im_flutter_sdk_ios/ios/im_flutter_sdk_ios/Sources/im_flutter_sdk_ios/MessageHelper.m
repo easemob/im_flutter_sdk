@@ -67,13 +67,42 @@
     
     // 4.24.0
     msg.webhookEnv = aJson[@"webhookEnv"];
+
+    // 4.27.0
+    if ([aJson[@"conversationUpdateEnabled"] isKindOfClass:NSNumber.class]) {
+        msg.conversationUpdateEnabled = [aJson[@"conversationUpdateEnabled"] boolValue];
+    }
+    if ([aJson[@"unreadEnabled"] isKindOfClass:NSNumber.class]) {
+        msg.unreadEnabled = [aJson[@"unreadEnabled"] boolValue];
+    }
+    if ([aJson[@"historyStorageEnabled"] isKindOfClass:NSNumber.class]) {
+        msg.historyStorageEnabled = [aJson[@"historyStorageEnabled"] boolValue];
+    }
     
     return msg;
 }
 
 - (NSDictionary *)toJson
 {
+    return [self toJsonWithSendOptions:nil];
+}
+
+- (NSDictionary *)toJsonWithSendOptions:(NSDictionary *)request
+{
     NSMutableDictionary *ret = [NSMutableDictionary dictionary];
+    // A native true alone is not evidence that the sender set the flag.
+    BOOL conversationUpdateEnabled = self.conversationUpdateEnabled;
+    if (!conversationUpdateEnabled || [request[@"conversationUpdateEnabled"] isKindOfClass:NSNumber.class]) {
+        ret[@"conversationUpdateEnabled"] = @(conversationUpdateEnabled);
+    }
+    BOOL unreadEnabled = self.unreadEnabled;
+    if (!unreadEnabled || [request[@"unreadEnabled"] isKindOfClass:NSNumber.class]) {
+        ret[@"unreadEnabled"] = @(unreadEnabled);
+    }
+    BOOL historyStorageEnabled = self.historyStorageEnabled;
+    if (!historyStorageEnabled || [request[@"historyStorageEnabled"] isKindOfClass:NSNumber.class]) {
+        ret[@"historyStorageEnabled"] = @(historyStorageEnabled);
+    }
     ret[@"from"] = self.from;
     ret[@"msgId"] = self.messageId;
     ret[@"to"] = self.to;

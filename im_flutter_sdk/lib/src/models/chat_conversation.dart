@@ -348,6 +348,42 @@ class ChatConversation {
   }
 
   /// ~english
+  /// Marks all received unread messages whose timestamp is not later than [timestamp] as read locally.
+  ///
+  /// This is a local operation and does not send read receipts to the server.
+  ///
+  /// Param [timestamp] A positive Unix timestamp in milliseconds (inclusive).
+  ///
+  /// **Throws** [ChatError] with code 110 for a non-positive timestamp.
+  /// Native errors are preserved. If the native SDK returns `false` without an error, the code is 1 (general failure).
+  /// ~end
+  ///
+  /// ~chinese
+  /// 将时间戳不晚于 [timestamp]（含边界）的本地未读接收消息标记为已读。
+  ///
+  /// 该操作仅更新本地数据库与未读数，不向服务端发送已读回执。
+  ///
+  /// Param [timestamp] 大于 0 的 Unix 毫秒时间戳（含边界）。
+  ///
+  /// **Throws** 时间戳非正时抛出错误码为 110 的 [ChatError]。
+  /// 原生 SDK 返回的错误原样透传。若仅返回 `false` 而未提供错误信息，错误码为 1（通用失败）。
+  /// ~end
+  Future<void> markMessagesAsReadWithTimestamp(int timestamp) async {
+    if (timestamp <= 0) {
+      throw ChatError(110, 'Invalid timestamp');
+    }
+    const method = ChatMethodKeys.markMessagesAsReadWithTimestamp;
+    final req = _toJson()..['timestamp'] = timestamp;
+    final Map result = await platform_interface
+        .Client.instance.conversationManager
+        .callNativeMethod(method, req);
+    ChatError.hasErrorFromResult(result);
+    if (result[method] == false) {
+      throw ChatError(1, 'Failed to mark messages as read.');
+    }
+  }
+
+  /// ~english
   /// Inserts a message to a conversation in the local database and the SDK will automatically update the last message.
   ///
   /// Make sure you set the conversation ID as that of the conversation where you want to insert the message.

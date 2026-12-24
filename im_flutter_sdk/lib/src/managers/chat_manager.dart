@@ -1896,6 +1896,45 @@ class ChatManager {
     }
   }
 
+  // 4.27.0
+  /// ~english
+  /// Fetches all reactions on the message with the non-blank [messageId].
+  /// Each user list contains up to [limit] users (1–50, default 50), newest
+  /// first. The total count is not truncated. Match results by reaction, not
+  /// by position. Returns an empty list if the message has no reactions.
+  ///
+  /// **Throws** [ChatError] with code 110 for invalid parameters. Native
+  /// errors, including permission failures, are propagated.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 查询指定消息的全部 Reaction。[messageId] 不得为空或仅含空白。每个 Reaction 最多
+  /// 返回 [limit] 个用户（1–50，默认 50），最新添加的在前，总人数不截断。
+  /// 请按表情而非数组位置匹配结果。没有 Reaction 时返回空列表。
+  ///
+  /// **Throws** 参数非法时抛出错误码为 110 的 [ChatError]。权限等原生
+  /// 错误原样抛出。
+  /// ~end
+  Future<List<ChatMessageReaction>> fetchReactionDetailBatch({
+    required String messageId,
+    int limit = 50,
+  }) async {
+    if (messageId.trim().isEmpty || limit < 1 || limit > 50) {
+      throw ChatError(110, 'Expected a non-blank messageId and limit 1–50.');
+    }
+    const method = ChatMethodKeys.fetchReactionDetailBatch;
+    final result = await platform_interface.Client.instance.chatManager
+        .callNativeMethod(method, {'msgId': messageId, 'limit': limit});
+    if (result is Map) {
+      ChatError.hasErrorFromResult(result);
+      final data = result[method];
+      if (data is List) {
+        return data.cast<Map>().map(ChatMessageReaction.fromJson).toList();
+      }
+    }
+    throw ChatError(1, 'Missing or invalid reaction list.');
+  }
+
   /// ~english
   /// Translates a text message.
   ///

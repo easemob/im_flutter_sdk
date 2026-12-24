@@ -1,6 +1,6 @@
 name: im_flutter_sdk
 description: Integrate the Chat SDK to enjoy the global IM services with high reliability, ultra-low latency, and high concurrency.
-version: 4.25.0
+version: 4.27.1
 homepage: https://www.easemob.com
 
 environment:
@@ -13,9 +13,9 @@ dependencies:
 
   im_flutter_sdk_interface: ^4.15.0+1
 
-  im_flutter_sdk_ios: 4.25.0
+  im_flutter_sdk_ios: 4.27.1
 
-  im_flutter_sdk_android: 4.25.0
+  im_flutter_sdk_android: 4.27.1
 
 
 dev_dependencies:

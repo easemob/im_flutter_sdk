@@ -177,6 +177,16 @@ class OptionsHelper {
         if (json.has("autoLoadConversations")) {
             options.setAutoLoadAllConversations(json.getBoolean("autoLoadConversations"));
         }
+        // 4.27.0
+        if (!json.isNull("dedicatedDomain")) {
+            options.setDedicatedDomain(json.getString("dedicatedDomain"));
+        }
+        if (json.has("useAgoraChatDomain")) {
+            options.setUseAgoraChatDomain(json.getBoolean("useAgoraChatDomain"));
+        }
+        if (json.has("disconnectNotifyThreshold")) {
+            options.setDisconnectNotifyThreshold(json.getInt("disconnectNotifyThreshold"));
+        }
         return options;
 
     }
@@ -563,10 +573,28 @@ class MessageHelper {
             message.setWebhookEnv(json.getString("webhookEnv"));
         }
 
+        applyControls(message, json);
         return message;
     }
 
+    // 4.27.0: even an explicit true changes the native send contract.
+    static void applyControls(EMMessage message, JSONObject json) throws JSONException {
+        if (json.opt("conversationUpdateEnabled") instanceof Boolean) {
+            message.setConversationUpdateEnabled(json.getBoolean("conversationUpdateEnabled"));
+        }
+        if (json.opt("unreadEnabled") instanceof Boolean) {
+            message.setUnreadEnabled(json.getBoolean("unreadEnabled"));
+        }
+        if (json.opt("historyStorageEnabled") instanceof Boolean) {
+            message.setHistoryStorageEnabled(json.getBoolean("historyStorageEnabled"));
+        }
+    }
+
     static Map<String, Object> toJson(EMMessage message) {
+        return toJson(message, null);
+    }
+
+    static Map<String, Object> toJson(EMMessage message, JSONObject request) {
         Map<String, Object> data = new HashMap<>();
         switch (message.getType()) {
             case TXT: {
@@ -625,6 +653,21 @@ class MessageHelper {
         data.put("needGroupAck", message.isNeedGroupAck());
         data.put("onlineState", message.isOnlineState());
         data.put("broadcast", message.isBroadcast());
+
+        // Native getters cannot distinguish an unset flag from true. Only
+        // send callbacks have the original request to establish presence.
+        boolean conversationUpdateEnabled = message.isConversationUpdateEnabled();
+        if (!conversationUpdateEnabled || (request != null && request.opt("conversationUpdateEnabled") instanceof Boolean)) {
+            data.put("conversationUpdateEnabled", conversationUpdateEnabled);
+        }
+        boolean unreadEnabled = message.isUnreadEnabled();
+        if (!unreadEnabled || (request != null && request.opt("unreadEnabled") instanceof Boolean)) {
+            data.put("unreadEnabled", unreadEnabled);
+        }
+        boolean historyStorageEnabled = message.isHistoryStorageEnabled();
+        if (!historyStorageEnabled || (request != null && request.opt("historyStorageEnabled") instanceof Boolean)) {
+            data.put("historyStorageEnabled", historyStorageEnabled);
+        }
         data.put("isContentReplaced", message.isContentReplaced());
 
         // 4.24.0
@@ -1372,7 +1415,8 @@ class ErrorHelper {
 class PushConfigsHelper {
     static Map<String, Object> toJson(EMPushConfigs pushConfigs) {
         Map<String, Object> data = new HashMap<>();
-        data.put("pushStyle", pushConfigs.getDisplayStyle() != EMPushManager.DisplayStyle.SimpleBanner);
+        // Serialize pushStyle as integer (0=Simple, 1=Summary) to match iOS and Dart ChatPushConfigs.fromJson (HIM-24755).
+        data.put("pushStyle", pushConfigs.getDisplayStyle() != EMPushManager.DisplayStyle.SimpleBanner ? 1 : 0);
         data.put("displayName", pushConfigs.getDisplayNickname());
         return data;
     }

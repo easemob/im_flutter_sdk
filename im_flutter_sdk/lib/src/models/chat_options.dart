@@ -515,6 +515,47 @@ class ChatOptions {
   final bool enableChatroomConversation;
 
   /// ~english
+  /// Whether to use the AgoraChat independent domain for DNS and REST requests.
+  ///
+  /// - `true`: Use the AgoraChat independent domain.
+  /// - (Default) `false`: Use the default domain.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 是否使用 AgoraChat 独立域名。
+  ///
+  /// - `true`：使用 AgoraChat 独立域名；
+  /// - （默认）`false`：使用默认域名。
+  /// ~end
+  final bool useAgoraChatDomain;
+
+  /// ~english
+  /// Dedicated domain set before initialization. A lowercase `api-` domain
+  /// takes precedence over legacy addresses and DNS. HTTPS and a trailing
+  /// slash are allowed. An invalid non-empty value fails login with error 110
+  /// instead of falling back to the public service.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 初始化前配置的专属域名，以小写 `api-` 开头，优先于旧地址与 DNS。
+  /// 支持 HTTPS 和尾斜线。非空且非法时登录返回错误 110，不回退到公网。
+  /// ~end
+  final String? dedicatedDomain;
+
+  /// ~english
+  /// The disconnect notification smoothing threshold in seconds.
+  ///
+  /// Default is `10`. Setting a value <= 0 disables smoothing and triggers disconnect callbacks immediately.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 断开连接通知的防抖时间阈值（单位：秒）。
+  ///
+  /// 默认值为 `10`。设置小于等于 0 将关闭防抖，断开时立即回调断连通知。
+  /// ~end
+  final int disconnectNotifyThreshold;
+
+  /// ~english
   /// Whether to automatically load the conversation list from the local database during initialization.
   ///
   /// - (Default) `true`: Yes.
@@ -926,6 +967,9 @@ class ChatOptions {
     String? pushKitCertName,
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
+    bool useAgoraChatDomain = false,
+    String? dedicatedDomain,
+    int disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
   }) : this._(
           appId: appId,
@@ -967,6 +1011,9 @@ class ChatOptions {
           pushKitCertName: pushKitCertName,
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
+          useAgoraChatDomain: useAgoraChatDomain,
+          dedicatedDomain: dedicatedDomain,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
           extSettings: extSettings,
         );
 
@@ -1223,6 +1270,9 @@ class ChatOptions {
     String? pushKitCertName,
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
+    bool useAgoraChatDomain = false,
+    String? dedicatedDomain,
+    int disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
   }) : this._(
           appKey: appKey,
@@ -1264,6 +1314,9 @@ class ChatOptions {
           pushKitCertName: pushKitCertName,
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
+          useAgoraChatDomain: useAgoraChatDomain,
+          dedicatedDomain: dedicatedDomain,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
           extSettings: extSettings,
         );
 
@@ -1522,6 +1575,9 @@ class ChatOptions {
     String? pushKitCertName,
     bool enableChatroomConversation = false,
     bool autoLoadConversations = true,
+    bool useAgoraChatDomain = false,
+    String? dedicatedDomain,
+    int disconnectNotifyThreshold = 10,
   }) : this._(
           appKey: appKey,
           autoLogin: autoLogin,
@@ -1562,6 +1618,9 @@ class ChatOptions {
           pushKitCertName: pushKitCertName,
           enableChatroomConversation: enableChatroomConversation,
           autoLoadConversations: autoLoadConversations,
+          useAgoraChatDomain: useAgoraChatDomain,
+          dedicatedDomain: dedicatedDomain,
+          disconnectNotifyThreshold: disconnectNotifyThreshold,
         );
 
   ChatOptions._({
@@ -1604,6 +1663,9 @@ class ChatOptions {
     this.pushKitCertName,
     this.enableChatroomConversation = false,
     this.autoLoadConversations = true,
+    this.useAgoraChatDomain = false,
+    this.dedicatedDomain,
+    this.disconnectNotifyThreshold = 10,
     Map<String, dynamic>? extSettings,
     ChatPushConfig? pushConfig,
   })  : _extSettings = extSettings,
@@ -1671,6 +1733,11 @@ class ChatOptions {
     data.putIfNotNull('apnsCertName', apnsCertName);
     data.putIfNotNull('pushKitCertName', pushKitCertName);
 
+    // 4.27.0
+    data.putIfNotNull('useAgoraChatDomain', useAgoraChatDomain);
+    data.putIfNotNull('dedicatedDomain', dedicatedDomain);
+    data.putIfNotNull('disconnectNotifyThreshold', disconnectNotifyThreshold);
+
     return data;
   }
 
@@ -1690,7 +1757,17 @@ class ChatOptions {
   /// ~end
   final String? loginExtension;
 
+  /// ~english
+  /// Copies the options, retaining [apnsCertName], [pushKitCertName] and
+  /// the current [dedicatedDomain] unless a new domain is specified.
+  /// ~end
+  ///
+  /// ~chinese
+  /// 复制配置，保留 [apnsCertName] 和 [pushKitCertName]，未指定新的
+  /// [dedicatedDomain] 时保留原专属域名。
+  /// ~end
   ChatOptions copyWith({
+    String? dedicatedDomain,
     bool? usingHttpsOnly,
     String? loginExtension,
     bool? deleteMessageWhenLeaveRoom,
@@ -1752,6 +1829,11 @@ class ChatOptions {
       ntpServers: ntpServers,
       enableChatroomConversation: enableChatroomConversation,
       autoLoadConversations: autoLoadConversations,
+      useAgoraChatDomain: useAgoraChatDomain,
+      dedicatedDomain: dedicatedDomain ?? this.dedicatedDomain,
+      apnsCertName: apnsCertName,
+      pushKitCertName: pushKitCertName,
+      disconnectNotifyThreshold: disconnectNotifyThreshold,
       extSettings: extSettings ?? _extSettings,
       pushConfig: _pushConfig,
     );

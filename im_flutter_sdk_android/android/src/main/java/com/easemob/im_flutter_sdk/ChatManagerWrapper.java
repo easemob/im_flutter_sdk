@@ -114,6 +114,8 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                 removeReaction(params, call.method, result);
             } else if (MethodKey.fetchReactionList.equals(call.method)) {
                 fetchReactionList(params, call.method, result);
+            } else if (MethodKey.fetchReactionDetailBatch.equals(call.method)) {
+                fetchReactionDetailBatch(params, call.method, result);
             } else if (MethodKey.fetchReactionDetail.equals(call.method)) {
                 fetchReactionDetail(params, call.method, result);
             } else if (MethodKey.reportMessage.equals(call.method)) {
@@ -204,7 +206,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
             public void onSuccess() {
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(msg));
+                    map.put("message", MessageHelper.toJson(msg, params));
                     map.put("localId", localId);
                     messageChannel.invokeMethod(MethodKey.onMessageSuccess, map);
                 });
@@ -227,7 +229,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                 data.put("description", desc);
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(msg));
+                    map.put("message", MessageHelper.toJson(msg, params));
                     map.put("localId", localId);
                     map.put("error", data);
                     messageChannel.invokeMethod(MethodKey.onMessageError, map);
@@ -236,7 +238,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
         });
         asyncRunnable(() -> {
             EMClient.getInstance().chatManager().sendMessage(msg);
-            onSuccess(result, channelName, MessageHelper.toJson(msg));
+            onSuccess(result, channelName, MessageHelper.toJson(msg, params));
         });
     }
 
@@ -245,6 +247,8 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
         EMMessage msg = EMClient.getInstance().chatManager().getMessage(tempMsg.getMsgId());
         if (msg == null) {
             msg = tempMsg;
+        } else {
+            MessageHelper.applyControls(msg, params);
         }
         msg.setStatus(EMMessage.Status.CREATE);
         EMMessage finalMsg = msg;
@@ -254,7 +258,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
             public void onSuccess() {
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(finalMsg));
+                    map.put("message", MessageHelper.toJson(finalMsg, params));
                     map.put("localId", localId);
                     messageChannel.invokeMethod(MethodKey.onMessageSuccess, map);
                 });
@@ -278,7 +282,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                 data.put("description", desc);
                 post(() -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("message", MessageHelper.toJson(finalMsg));
+                    map.put("message", MessageHelper.toJson(finalMsg, params));
                     map.put("localId", localId);
                     map.put("error", data);
                     messageChannel.invokeMethod(MethodKey.onMessageError, map);
@@ -286,7 +290,7 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
             }
         });
         EMClient.getInstance().chatManager().sendMessage(msg);
-        asyncRunnable(() -> onSuccess(result, channelName, MessageHelper.toJson(finalMsg)));
+        asyncRunnable(() -> onSuccess(result, channelName, MessageHelper.toJson(finalMsg, params)));
     }
 
     private void ackMessageRead(JSONObject params, String channelName, Result result) throws JSONException {
@@ -977,6 +981,32 @@ public class ChatManagerWrapper extends Wrapper implements MethodCallHandler {
                 updateObject(map);
             }
         });
+    }
+
+    // 4.27.0
+    private void fetchReactionDetailBatch(JSONObject params, String channelName, Result result) {
+        Object msgId = params.opt("msgId");
+        Object limit = params.opt("limit");
+        if (!(msgId instanceof String) || ((String) msgId).matches("[\\p{Z}\\t-\\r\\u0085\\uFEFF]*")
+                || !(limit instanceof Integer) || (int) limit < 1 || (int) limit > 50) {
+            onError(result, new HyphenateException(EMError.INVALID_PARAM, "Invalid message ID or limit."));
+            return;
+        }
+        EMClient.getInstance().chatManager().asyncGetReactionDetailBatch((String) msgId, (int) limit,
+                new EMValueWrapperCallBack<List<EMMessageReaction>>(result, channelName) {
+                    @Override
+                    public void onSuccess(List<EMMessageReaction> reactions) {
+                        if (reactions == null) {
+                            onError(EMError.GENERAL_ERROR, "Missing reaction list.");
+                            return;
+                        }
+                        List<Map<String, Object>> list = new ArrayList<>();
+                        for (EMMessageReaction reaction : reactions) {
+                            list.add(MessageReactionHelper.toJson(reaction));
+                        }
+                        updateObject(list);
+                    }
+                });
     }
 
     private void fetchReactionDetail(JSONObject params, String channelName, Result result) throws JSONException {
