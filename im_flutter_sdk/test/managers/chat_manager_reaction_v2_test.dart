@@ -23,6 +23,59 @@ void main() {
     Client.instance = recordingClient;
   }
 
+  test('rejects unpaired surrogates before JSON encoding', () async {
+    useResponder((manager, method, arguments) async => {method: null});
+    final chat = ChatClient.getInstance.chatManager;
+    final invalid =
+        throwsA(isA<ChatError>().having((e) => e.code, 'code', 110));
+    for (final value in ['\uD83D', '\uDC4D', 'a\uD83Db']) {
+      await expectLater(
+          chat.addReactionV2(
+              messageId: 'm', input: ChatReactionInputV2(reaction: value)),
+          invalid);
+      await expectLater(
+          chat.updateReactionV2(
+              messageId: 'm',
+              update: ChatReactionUpdateV2(reaction: value, score: 0)),
+          invalid);
+      await expectLater(
+          chat.removeReactionV2(messageId: 'm', reaction: value), invalid);
+      await expectLater(
+          chat.fetchReactionDetailV2(messageId: 'm', reaction: value), invalid);
+      await expectLater(
+          chat.getOwnReactionStateV2(messageId: 'm', reaction: value), invalid);
+    }
+    expect(recordingClient.calls, isEmpty);
+    await chat.addReactionV2(
+        messageId: 'm',
+        input: ChatReactionInputV2(reaction: '👍?👍', score: 0));
+    expect(recordingClient.calls.single.arguments['input'],
+        {'reaction': '👍?👍', 'score': 0});
+  });
+
+  test('rejects int32 overflow before native conversion', () async {
+    useResponder((manager, method, arguments) async => {method: null});
+    final chat = ChatClient.getInstance.chatManager;
+    final invalid =
+        throwsA(isA<ChatError>().having((e) => e.code, 'code', 110));
+    for (final number in [-2147483649, 2147483648, 4294967297]) {
+      await expectLater(
+          chat.addReactionV2(
+              messageId: 'm',
+              input: ChatReactionInputV2(reaction: 'x', score: number)),
+          invalid);
+      await expectLater(
+          chat.updateReactionV2(
+              messageId: 'm',
+              update: ChatReactionUpdateV2(reaction: 'x', score: number)),
+          invalid);
+      await expectLater(
+          chat.fetchReactionDetailV2(messageId: 'm', pageSize: number),
+          invalid);
+    }
+    expect(recordingClient.calls, isEmpty);
+  });
+
   test('addReactionV2 sends input and optional option', () async {
     useResponder((manager, method, arguments) async => {method: null});
     await ChatClient.getInstance.chatManager.addReactionV2(

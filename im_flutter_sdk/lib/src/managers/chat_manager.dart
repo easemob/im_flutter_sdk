@@ -1594,6 +1594,8 @@ class ChatManager {
     required ChatReactionInputV2 input,
     ChatAddReactionOptionV2? option,
   }) async {
+    _checkReactionStrings([messageId, input.reaction, input.ext]);
+    _checkReactionInt32(input.score, 'score');
     try {
       Map req = {"messageId": messageId, "input": input.toJson()};
       if (option != null) {
@@ -1635,6 +1637,8 @@ class ChatManager {
     required String messageId,
     required ChatReactionUpdateV2 update,
   }) async {
+    _checkReactionStrings([messageId, update.reaction, update.ext]);
+    _checkReactionInt32(update.score, 'score');
     try {
       Map req = {"messageId": messageId, "update": update.toJson()};
       Map result = await platform_interface.Client.instance.chatManager
@@ -1674,6 +1678,7 @@ class ChatManager {
     required String messageId,
     required String reaction,
   }) async {
+    _checkReactionStrings([messageId, reaction]);
     try {
       Map req = {"messageId": messageId, "reaction": reaction};
       Map result = await platform_interface.Client.instance.chatManager
@@ -1712,6 +1717,7 @@ class ChatManager {
   Future<Map<String, ChatFetchReactionResultV2>> fetchReactionListV2({
     required List<String> messageIds,
   }) async {
+    _checkReactionStrings(messageIds);
     try {
       Map req = {"messageIds": messageIds};
       Map result = await platform_interface.Client.instance.chatManager
@@ -1754,6 +1760,7 @@ class ChatManager {
       fetchReactionLatestUsersV2({
     required List<String> messageIds,
   }) async {
+    _checkReactionStrings(messageIds);
     try {
       Map req = {"messageIds": messageIds};
       Map result = await platform_interface.Client.instance.chatManager
@@ -1812,6 +1819,8 @@ class ChatManager {
     String? cursor,
     int pageSize = 20,
   }) async {
+    _checkReactionStrings([messageId, reaction, cursor]);
+    _checkReactionInt32(pageSize, 'pageSize');
     try {
       Map req = {"messageId": messageId, "pageSize": pageSize};
       req.putIfNotNull("reaction", reaction);
@@ -1854,6 +1863,7 @@ class ChatManager {
   Future<ChatMessageReactionSummaryV2?> getLocalReactionSummaryV2({
     required String messageId,
   }) async {
+    _checkReactionStrings([messageId]);
     try {
       Map req = {"messageId": messageId};
       Map result = await platform_interface.Client.instance.chatManager
@@ -1889,6 +1899,7 @@ class ChatManager {
   Future<List<String>?> getLocalOwnReactionsV2({
     required String messageId,
   }) async {
+    _checkReactionStrings([messageId]);
     try {
       Map req = {"messageId": messageId};
       Map result = await platform_interface.Client.instance.chatManager
@@ -1928,6 +1939,7 @@ class ChatManager {
     required String messageId,
     required String reaction,
   }) async {
+    _checkReactionStrings([messageId, reaction]);
     try {
       Map req = {"messageId": messageId, "reaction": reaction};
       Map result = await platform_interface.Client.instance.chatManager
@@ -2713,5 +2725,22 @@ class MessageCallBackManager {
 
   void clearAllMessageEvents() {
     cacheHandleMap.clear();
+  }
+}
+
+// Dart combines valid surrogate pairs into one rune. Lone surrogates would
+// otherwise reach the iOS JSON decoder as invalid string escapes.
+void _checkReactionStrings(List<String?> values) {
+  for (final value in values) {
+    if (value != null &&
+        value.runes.any((rune) => rune >= 0xD800 && rune <= 0xDFFF)) {
+      throw ChatError(110, 'Invalid UTF-16 in Reaction V2 parameters');
+    }
+  }
+}
+
+void _checkReactionInt32(int? value, String field) {
+  if (value != null && (value < -0x80000000 || value > 0x7FFFFFFF)) {
+    throw ChatError(110, '$field must be a signed 32-bit integer');
   }
 }

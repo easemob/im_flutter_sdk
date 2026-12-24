@@ -17,7 +17,7 @@ A new flutter plugin project.
   s.public_header_files = 'im_flutter_sdk_ios/Sources/im_flutter_sdk_ios/include/im_flutter_sdk_ios/**/*.h'
 
   s.dependency 'Flutter'
-  s.dependency 'HyphenateChat','5.2.2'
+  s.dependency 'HyphenateChat','5.3.0'
   # s.dependency 'ShengwangChat_iOS','1.3.2'
   # Local framework is commented out; use the CocoaPods dependency
   # s.ios.vendored_frameworks = 'framework/HyphenateChat.xcframework', 'framework/aosl.xcframework'

@@ -16,7 +16,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/easemob/HyphenateChat_iOS.git",
-            exact: "5.2.2"
+            exact: "5.3.0"
         ),
         .package(
             name: "FlutterFramework",
