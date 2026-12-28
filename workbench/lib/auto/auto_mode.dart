@@ -123,9 +123,9 @@ class AutoMode {
     LogStore store,
     String source,
     Map<String, dynamic> step,
+    int fromIndex,
   ) async {
     final timeoutMs = step['timeoutMs'] as int? ?? 15000;
-    final fromIndex = store.lines.length;
     final deadline = DateTime.now().add(Duration(milliseconds: timeoutMs));
     while (true) {
       Map<String, dynamic>? latest;
@@ -159,200 +159,26 @@ class AutoMode {
     }
   }
 
-  static Future<Map<String, String>> _restPost(
-    HttpClient http,
-    String base,
-    String path,
-    Map<String, Object?> body, {
-    String? bearer,
-  }) async {
-    final req = await http.postUrl(Uri.parse('$base$path'));
-    req.headers.contentType = ContentType.json;
-    if (bearer != null) {
-      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearer');
+  // Only request the current step. The host owns its parameters and credentials.
+  static Future<Map<String, dynamic>> _requestRestStep(int index) async {
+    const prefix = String.fromEnvironment('API_REST_REPLY_PREFIX');
+    if (prefix.isEmpty) {
+      throw StateError('REST steps require make auto-report');
     }
-    req.write(jsonEncode(body));
-    final resp = await req.close();
-    final text = await resp.transform(utf8.decoder).join();
-    return {'status': '${resp.statusCode}', 'body': text};
-  }
-
-  static Future<Map<String, String>> _restDelete(
-    HttpClient http,
-    String base,
-    String path, {
-    String? bearer,
-  }) async {
-    final req = await http.deleteUrl(Uri.parse('$base$path'));
-    if (bearer != null) {
-      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearer');
+    final reply = File('$prefix.$index.json');
+    if (Platform.isAndroid && await reply.exists()) await reply.delete();
+    LogStore.instance.log('rest.request', {'index': index});
+    final timer = Stopwatch()..start();
+    while (!await reply.exists()) {
+      if (timer.elapsedMilliseconds >= defaultStepTimeoutMs) {
+        throw StateError('Timed out waiting for REST step $index');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
     }
-    final resp = await req.close();
-    final text = await resp.transform(utf8.decoder).join();
-    return {'status': '${resp.statusCode}', 'body': text};
-  }
-
-  /// Auto-mode only: adds [userId] to [groupId] through the Easemob REST API
-  /// with the app credentials from the environment config, so a single device
-  /// can trigger member-side group events (e.g. onAutoAcceptInvitationFromGroup).
-  static Future<Map<String, dynamic>> _restAddGroupMember(
-    Map<String, dynamic> config,
-    Map<String, dynamic> p,
-  ) async {
     try {
-      final base = (config['restApi'] as String?) ?? '';
-      final appKey = config['appKey'] as String? ?? '';
-      final clientId = config['clientId'] as String? ?? '';
-      final clientSecret = config['clientSecret'] as String? ?? '';
-      final groupId = p['groupId'] as String? ?? '';
-      final userId = p['userId'] as String? ?? '';
-      if (base.isEmpty ||
-          !appKey.contains('#') ||
-          clientId.isEmpty ||
-          clientSecret.isEmpty ||
-          groupId.isEmpty ||
-          userId.isEmpty) {
-        return {
-          'success': false,
-          'error': {
-            'code': -1,
-            'message': 'restAddGroupMember needs restApi/appKey/clientId/'
-                'clientSecret/groupId/userId',
-          },
-        };
-      }
-      final org = appKey.split('#').first;
-      final app = appKey.substring(org.length + 1);
-      final http = HttpClient();
-      try {
-        final tokenResp = await _restPost(
-          http,
-          base,
-          '/$org/$app/token',
-          {
-            'grant_type': 'client_credentials',
-            'client_id': clientId,
-            'client_secret': clientSecret,
-          },
-        );
-        final tokenBody = jsonDecode(tokenResp['body']!);
-        final token = tokenBody is Map ? tokenBody['access_token'] : null;
-        if (token == null) {
-          return {
-            'success': false,
-            'error': {'code': -1, 'message': 'no access_token: $tokenBody'},
-          };
-        }
-        // Remove first (ignore errors such as "not a member") so a leftover
-        // membership from an earlier interrupted run cannot suppress the
-        // auto-accept invitation event on the re-add.
-        await _restDelete(
-          http,
-          base,
-          '/$org/$app/chatgroups/$groupId/users/$userId',
-          bearer: token as String,
-        );
-        final addResp = await _restPost(
-          http,
-          base,
-          '/$org/$app/chatgroups/$groupId/users',
-          {
-            'usernames': [userId]
-          },
-          bearer: token,
-        );
-        final status = int.tryParse(addResp['status']!) ?? 0;
-        if (status >= 200 && status < 300) {
-          return {'success': true, 'data': jsonDecode(addResp['body']!)};
-        }
-        return {
-          'success': false,
-          'error': {
-            'code': status,
-            'message': addResp['body'],
-          },
-        };
-      } finally {
-        http.close();
-      }
-    } catch (e) {
-      return {'success': false, 'error': errorToJson(e)};
-    }
-  }
-
-  /// Auto-mode only: updates the chat room announcement through the Easemob
-  /// REST API, so a single device can receive the announcement event as a
-  /// plain member (the operator's own SDK update is not broadcast back).
-  static Future<Map<String, dynamic>> _restUpdateChatRoomAnnouncement(
-    Map<String, dynamic> config,
-    Map<String, dynamic> p,
-  ) async {
-    try {
-      final base = (config['restApi'] as String?) ?? '';
-      final appKey = config['appKey'] as String? ?? '';
-      final clientId = config['clientId'] as String? ?? '';
-      final clientSecret = config['clientSecret'] as String? ?? '';
-      final roomId = p['roomId'] as String? ?? '';
-      final announcement = p['announcement'] as String? ?? '';
-      if (base.isEmpty ||
-          !appKey.contains('#') ||
-          clientId.isEmpty ||
-          clientSecret.isEmpty ||
-          roomId.isEmpty) {
-        return {
-          'success': false,
-          'error': {
-            'code': -1,
-            'message': 'restUpdateChatRoomAnnouncement needs restApi/appKey/'
-                'clientId/clientSecret/roomId',
-          },
-        };
-      }
-      final org = appKey.split('#').first;
-      final app = appKey.substring(org.length + 1);
-      final http = HttpClient();
-      try {
-        final tokenResp = await _restPost(
-          http,
-          base,
-          '/$org/$app/token',
-          {
-            'grant_type': 'client_credentials',
-            'client_id': clientId,
-            'client_secret': clientSecret,
-          },
-        );
-        final tokenBody = jsonDecode(tokenResp['body']!);
-        final token = tokenBody is Map ? tokenBody['access_token'] : null;
-        if (token == null) {
-          return {
-            'success': false,
-            'error': {'code': -1, 'message': 'no access_token: $tokenBody'},
-          };
-        }
-        final resp = await _restPost(
-          http,
-          base,
-          '/$org/$app/chatrooms/$roomId/announcement',
-          {'announcement': announcement},
-          bearer: token as String,
-        );
-        final status = int.tryParse(resp['status']!) ?? 0;
-        if (status >= 200 && status < 300) {
-          return {'success': true, 'data': jsonDecode(resp['body']!)};
-        }
-        return {
-          'success': false,
-          'error': {
-            'code': status,
-            'message': resp['body'],
-          },
-        };
-      } finally {
-        http.close();
-      }
-    } catch (e) {
-      return {'success': false, 'error': errorToJson(e)};
+      return await _loadJsonFile(reply.path);
+    } finally {
+      if (Platform.isAndroid) await reply.delete();
     }
   }
 
@@ -466,7 +292,11 @@ class AutoMode {
     Object? prev;
     final stepData = <String, Object?>{};
     final stepSucceeded = <String, bool>{};
-    for (final raw in steps) {
+    int? restEventStart;
+    for (final (index, raw) in steps.indexed) {
+      // The callback may arrive before the host has delivered the REST result.
+      final eventStart = restEventStart ?? store.lines.length;
+      restEventStart = null;
       var name = '';
       String? id;
       try {
@@ -489,20 +319,14 @@ class AutoMode {
           if (eventName != null) {
             name = 'event.$eventName';
             final timeoutMs = step['timeoutMs'] as int? ?? 15000;
-            result = await _waitEvent(store, eventName, step)
+            result = await _waitEvent(store, eventName, step, eventStart)
                 .timeout(Duration(milliseconds: timeoutMs + 1000));
-          } else if (restAdd is Map) {
-            name = 'rest.addGroupMember';
-            final resolved = Map<String, dynamic>.from(
-              _resolveRefs(restAdd, prev, config, stepData) as Map,
-            );
-            result = await _restAddGroupMember(config, resolved);
-          } else if (restAnnouncement is Map) {
-            name = 'rest.updateChatRoomAnnouncement';
-            final resolved = Map<String, dynamic>.from(
-              _resolveRefs(restAnnouncement, prev, config, stepData) as Map,
-            );
-            result = await _restUpdateChatRoomAnnouncement(config, resolved);
+          } else if (restAdd is Map || restAnnouncement is Map) {
+            name = restAdd is Map
+                ? 'rest.addGroupMember'
+                : 'rest.updateChatRoomAnnouncement';
+            restEventStart = store.lines.length;
+            result = await _requestRestStep(index);
           } else if (name == 'TestUtil.writeBase64File') {
             result = await _writeBase64File(params);
           } else {

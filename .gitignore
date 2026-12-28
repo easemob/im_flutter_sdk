@@ -207,3 +207,12 @@ $RECYCLE.BIN/
 pubspec_overrides.yaml
 .codex/
 /workbench/multi/.im-test-orchestrator/
+
+# Local IM test configuration and generated credentials.
+/im_flutter_sdk/example/config.local.json
+/im_flutter_sdk/example/lib/env.dart
+/im_flutter_sdk/example/lib/.env-*/
+/im_flutter_sdk/example/scripts/config.json
+/workbench/config.local.json
+/workbench/lib/env.dart
+/workbench/lib/.env-*/

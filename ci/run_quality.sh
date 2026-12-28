@@ -59,6 +59,11 @@ for package in "${packages[@]}"; do
   )
 done
 
+(
+  cd "$repo_root/workbench"
+  flutter test --no-pub test/env_tool_test.dart test/rest_steps_test.dart
+)
+
 ci_report_attempt_start 1
 (
   cd "$repo_root/im_flutter_sdk"

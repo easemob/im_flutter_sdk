@@ -3,8 +3,9 @@
 #
 # Tool resolution order (D13):
 #   1. $IMTO_PATH: path to an im-test-orchestrator checkout
-#   2. Local checkout at /Users/asterisk/Codes/zuoyu/im-test-orchestrator
-#   3. Clone pinned by workbench/multi/multi-tool.json into
+#   2. Private runtime at ~/.config/easemob-im/flutter/imto
+#   3. Local checkout at /Users/asterisk/Codes/zuoyu/im-test-orchestrator
+#   4. Clone pinned by workbench/multi/multi-tool.json into
 #      workbench/multi/.im-test-orchestrator
 #      (gitignored; inactive until the pin file carries a real URL and ref)
 #
@@ -29,6 +30,11 @@ CLONE_DIR="$REPO_ROOT/workbench/multi/.im-test-orchestrator"
 resolve_tool() {
   if [[ -n "${IMTO_PATH:-}" && -d "$IMTO_PATH/multi" ]]; then
     echo "$IMTO_PATH"
+    return
+  fi
+  local runtime="$HOME/.config/easemob-im/flutter/imto"
+  if [[ -d "$runtime/multi" ]]; then
+    echo "$runtime"
     return
   fi
   if [[ -d "$LOCAL_CHECKOUT/multi" ]]; then
