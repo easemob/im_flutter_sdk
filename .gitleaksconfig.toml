@@ -1,0 +1,18 @@
+title = "SDK secret checks"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "sdk-local-config"
+description = "SDK configuration and generated environments must stay local"
+path = '''(?i)^(?:im_flutter_sdk/example/scripts/config\.json|(?:im_flutter_sdk/example|workbench|example)/config\.local\.json|(?:im_flutter_sdk/example|workbench)/lib/env\.dart|example/src/env\.ts)$'''
+
+[[rules]]
+id = "sdk-client-credential"
+description = "Hard-coded SDK client ID or client secret"
+regex = '''(?i)\b(?:e2e_)?client[_-]?(?:id|secret)["']?\s*[:=]\s*["']([a-z0-9_./+=~-]{8,})["']'''
+secretGroup = 1
+keywords = ["client"]
+[rules.allowlist]
+regexes = ['''(?i)^(?:TODO(?:[_-]|$)|YOUR[_-]|fixture[-_]|(?:local|client|app|user|test|mock|fake)[-_](?:client|id|secret|token)$|(?:host-only|test-only|forbidden)$)''']
