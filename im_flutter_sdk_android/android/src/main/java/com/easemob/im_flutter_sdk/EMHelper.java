@@ -113,12 +113,6 @@ class OptionsHelper {
             options.setCustomOSPlatform(json.optInt("osType"));
         }
         if (!json.getBoolean("enableDNSConfig")) {
-            if (json.has("imPort")) {
-                options.setImPort(json.getInt("imPort"));
-            }
-            if (json.has("imServer")) {
-                options.setIMServer(json.getString("imServer"));
-            }
             if (json.has("webSocketServer")) {
                 options.setWebSocketServer(json.getString("webSocketServer"));
             }
@@ -193,8 +187,6 @@ class OptionsHelper {
         data.put("enableChatroomConversation", options.isEnableChatroomConversation());
         data.put("usingHttpsOnly", options.getUsingHttpsOnly());
         data.put("enableDNSConfig", options.getEnableDNSConfig());
-        data.put("imPort", options.getImPort());
-        data.put("imServer", options.getImServer());
         data.put("webSocketServer", options.getWebSocketServer());
         data.put("webSocketPort", options.getWebSocketPort());
         data.put("restServer", options.getRestServer());

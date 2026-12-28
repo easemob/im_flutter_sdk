@@ -1,3 +1,7 @@
+## 5.3.0
+
+- Removed the legacy TCP host and port from Android option serialization and initialization (HIM-24066).
+
 ## 5.2.2
 
 - Upgraded the native dependency to 5.2.2.

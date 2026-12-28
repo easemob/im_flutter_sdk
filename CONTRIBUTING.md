@@ -58,7 +58,7 @@ Workbench run data is prepared in two steps; both products are local files and n
 
 1. **Credentials and test data**: `make config` generates `workbench/config.local.json`; fill in `restApi`, `appKey`, `clientId` / `clientSecret`, plus the test `accounts`, `groups`, and `rooms` per the `TODO` placeholders in `workbench/templates/config.local.example.json`.
    - The project configures **one environment only**: this file describes the environment currently being run. To switch environments, edit this file's values directly, or keep multiple copies outside Git (e.g. `config.ngi.json` / `config.ebs.json`) and swap them in; the tooling does not do multi-environment selection.
-   - Private deployment is not a separate mode: set the top-level `enablePrivateConfig` to `true` and fill in `webSocketServer` / `restServer` / `msyncServer`; the generated `env.dart` will carry these server fields and force `enableDNSConfig=false`.
+   - Private deployment is not a separate mode: set the top-level `enablePrivateConfig` to `true` and fill in `webSocketServer` / `restServer`; the generated `env.dart` will carry these server fields and force `enableDNSConfig=false`.
 2. **Environment and tokens**: `make env-gettoken` exchanges an app token for each account's user token on the host and writes them directly into `workbench/lib/env.dart`. The app token and `clientSecret` are not written to the env file.
 
 `workbench/config.local.json` and `workbench/lib/env.dart` are both gitignored; do not commit them.

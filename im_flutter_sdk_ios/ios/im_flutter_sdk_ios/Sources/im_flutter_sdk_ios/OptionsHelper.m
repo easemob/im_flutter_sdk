@@ -30,8 +30,6 @@
     data[@"enableDNSConfig"] = @(self.enableDnsConfig);
     // 5.2.0
     data[@"dohVendor"] = @(self.dohVendor);
-    data[@"imPort"] = @(self.chatPort);
-    data[@"imServer"] = self.chatServer;
     data[@"webSocketServer"] = self.webSocketServer;
     data[@"webSocketPort"] = @(self.webSocketPort);
     data[@"restServer"] = self.restServer;
@@ -100,8 +98,6 @@
     if (aJson[@"dohVendor"] && ![aJson[@"dohVendor"] isKindOfClass:[NSNull class]]) {
         options.dohVendor = [aJson[@"dohVendor"] integerValue];
     }
-    options.chatPort = [aJson[@"imPort"] intValue];
-    options.chatServer = aJson[@"imServer"];
     options.webSocketServer = aJson[@"webSocketServer"];
     options.webSocketPort = [aJson[@"webSocketPort"] intValue];
     options.restServer = aJson[@"restServer"];
