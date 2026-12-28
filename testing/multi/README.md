@@ -9,8 +9,9 @@
 `scripts/multi.sh` 按以下顺序解析 im-test-orchestrator 的位置：
 
 1. 环境变量 `IMTO_PATH` 指向的 checkout（最高优先级）；
-2. 本地固定路径 `/Users/asterisk/Codes/zuoyu/im-test-orchestrator`；
-3. 按 `testing/multi-tool.json` 里的 `repo`/`ref` 克隆到 `testing/.im-test-orchestrator/`（gitignored；填上真实 URL 和 ref 后才生效）。
+2. 仓外运行目录 `~/.config/easemob-im/flutter/imto`；
+3. 本地固定路径 `/Users/asterisk/Codes/zuoyu/im-test-orchestrator`；
+4. 按 `testing/multi-tool.json` 里的 `repo`/`ref` 克隆到 `testing/.im-test-orchestrator/`（gitignored；填上真实 URL 和 ref 后才生效）。
 
 下文用 `<IMTO>` 表示解析到的工具仓目录。报告、运行状态、账号产物都写在 `<IMTO>/multi/` 下，**不写本仓库**。
 
@@ -21,22 +22,27 @@
 | 输入 | 位置 | 怎么来 |
 |---|---|---|
 | 用例 YAML/JSON | 本目录 | 人工按规范编写，见下文"编写新用例" |
-| 账号配置 `accounts-input.json` | `<IMTO>/multi/config/`（gitignored） | 由 `generate_accounts_input.dart` 从 `im_flutter_sdk/example/config.local.json` 生成 |
+| 账号配置 `accounts-input.json` | `<IMTO>/multi/config/`（gitignored） | 由 `generate_accounts_input.dart` 从 `~/.config/easemob-im/flutter/config.local.json` 生成 |
 | 账号 Token 源码 `accounts.g.dart` | `<IMTO>/multi/lib/`（gitignored） | 由 `generate_accounts.dart` 经 REST 换取 Token 后生成 |
 | 场景选择配置 `cases.json` | `<IMTO>/multi/config/`（gitignored） | 由 `generate` 命令自动生成，不要手写 |
 
 ### 1.1 准备账号（每个工具仓 checkout 只需做一次，Token 过期后重做）
 
-前置：已执行 `make config` 生成 `im_flutter_sdk/example/config.local.json`，并填入真实 appKey、账号等（见仓库根 CONTRIBUTING.md）。
+前置：已执行 `make config` 生成 `~/.config/easemob-im/flutter/config.local.json`，并填入真实 appKey、账号等（见仓库根 CONTRIBUTING.md）。
+
+账号生成器会将管理凭据写到运行目录。请从 SDK 根目录执行以下命令，把工具的已跟踪文件导出到仓外。下文的 `<IMTO>` 指这个运行目录。更新工具时重新导出，切换环境时加 `--force` 重新生成账号输入。
 
 ```bash
-cd <IMTO>/multi
-dart pub get
-dart run scripts/generate_accounts_input.dart            # 读取 config.local.json → 生成 config/accounts-input.json
+export IMTO_PATH="$HOME/.config/easemob-im/flutter/imto"
+mkdir -p -m 700 "$IMTO_PATH"
+git -C /path/to/im-test-orchestrator archive HEAD multi flow_runner | tar -x -C "$IMTO_PATH"
+(cd "$IMTO_PATH/multi" && dart pub get)
+cd "$IMTO_PATH/multi"
+dart run scripts/generate_accounts_input.dart --source "${FLUTTER_CHAT_CONFIG:-$HOME/.config/easemob-im/flutter/config.local.json}"
 dart run scripts/generate_accounts.dart --input config/accounts-input.json   # REST 换 Token → 生成 lib/accounts.g.dart
 ```
 
-两个脚本只在工具仓内运行，本仓库没有封装入口。已有输出默认保留，重跑加 `--force`。账号须已存在于目标应用，脚本不创建账号。
+账号须已存在于目标应用，脚本不创建账号。
 
 ### 1.2 生成场景选择配置
 

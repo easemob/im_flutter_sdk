@@ -46,7 +46,7 @@ make setup   # config + deps + pods
 
 | target | 作用 |
 |--------|------|
-| `make config` | 拷贝 `example/templates/config.example.json` → `example/scripts/config.json`（含敏感信息，已 gitignore） |
+| `make config` | 创建仓外配置 `~/.config/easemob-im/flutter/config.local.json` 和示例 `lib/env.dart` 占位文件，已有文件保留 |
 | `make local-deps` | 为主包、Android、iOS 和 example 生成本地依赖 override，保留已有文件 |
 | `make deps` | 生成本地 override，再在 example 目录执行 `flutter pub get` |
 | `make pods` | `pod install`（仅 Podfile/podspec 变更时执行，通过 mtime 检测） |
