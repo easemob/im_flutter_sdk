@@ -2,6 +2,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:im_flutter_sdk/im_flutter_sdk.dart';
 
 void main() {
+  test('private settings preserve WebSocket and REST without TCP defaults', () {
+    final options = ChatOptions.withAppKey(
+      'org#app',
+      enableDNSConfig: false,
+      webSocketServer: 'ws.example.test',
+      webSocketPort: 443,
+      restServer: 'https://rest.example.test',
+    );
+    final data = options.copyWith().toJson();
+    expect(data['enableDNSConfig'], isFalse);
+    expect(data['webSocketServer'], 'ws.example.test');
+    expect(data['webSocketPort'], 443);
+    expect(data['restServer'], 'https://rest.example.test');
+    expect(data, isNot(contains('imServer')));
+    expect(data, isNot(contains('imPort')));
+  });
+
   test('all public constructors keep the native conversation defaults', () {
     final options = [
       ChatOptions.withAppKey('org#app'),

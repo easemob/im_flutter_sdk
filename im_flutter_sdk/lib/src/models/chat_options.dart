@@ -254,24 +254,6 @@ class ChatOptions {
   final String? restServer;
 
   /// ~english
-  /// The custom IM message server url.
-  /// ~end
-  ///
-  /// ~chinese
-  /// 消息服务器。
-  /// ~end
-  final String? imServer;
-
-  /// ~english
-  /// The custom IM server port.
-  /// ~end
-  ///
-  /// ~chinese
-  /// 是否使用自定义 IM 服务的端口。用于私有化部署。
-  /// ~end
-  final int? imPort;
-
-  /// ~english
   /// The WebSocket server.
   ///
   /// This property is effective only when `enableDnsConfig` is `NO`.
@@ -607,10 +589,6 @@ class ChatOptions {
   ///
   /// Param [restServer] The REST server for private deployments.
   ///
-  /// Param [imPort] The IM server port for private deployments.
-  ///
-  /// Param [imServer] The IM server URL for private deployment.
-  ///
   /// Param [webSocketServer] The WebSocket server for private deployments.
   ///
   /// Param [webSocketPort] The WebSocket server port for private deployments.
@@ -708,10 +686,6 @@ class ChatOptions {
   ///
   /// Param [restServer] 私有部署时的 REST 服务器地址。
   ///
-  /// Param [imPort] 私有部署时的 IM 服务器端口。
-  ///
-  /// Param [imServer] 私有部署时的 IM 服务器地址。
-  ///
   /// Param [webSocketServer] 私有部署时的 WebSocket 服务器地址。
   ///
   /// Param [webSocketPort] 私有部署时的 WebSocket 服务器端口。
@@ -765,8 +739,6 @@ class ChatOptions {
     String? dnsUrl,
     int dohVendor = 1,
     String? restServer,
-    int? imPort,
-    String? imServer,
     String? webSocketServer,
     int? webSocketPort,
     int? chatAreaCode,
@@ -806,8 +778,6 @@ class ChatOptions {
           dnsUrl: dnsUrl,
           dohVendor: dohVendor,
           restServer: restServer,
-          imPort: imPort,
-          imServer: imServer,
           webSocketServer: webSocketServer,
           webSocketPort: webSocketPort,
           chatAreaCode: chatAreaCode ?? ChatAreaCode.GLOB,
@@ -892,10 +862,6 @@ class ChatOptions {
   /// Param [dohVendor] The DoH vendor, effective only when [enableDNSConfig] is `true`. (Default) `1`: China; `2`: Global; `0`: disabled.
   ///
   /// Param [restServer] The REST server for private deployments.
-  ///
-  /// Param [imPort] The IM server port for private deployments.
-  ///
-  /// Param [imServer] The IM server URL for private deployment.
   ///
   /// Param [webSocketServer] The WebSocket server for private deployments.
   ///
@@ -994,10 +960,6 @@ class ChatOptions {
   ///
   /// Param [restServer] 私有部署时的 REST 服务器地址。
   ///
-  /// Param [imPort] 私有部署时的 IM 服务器端口。
-  ///
-  /// Param [imServer] 私有部署时的 IM 服务器地址。
-  ///
   /// Param [webSocketServer] 私有部署时的 WebSocket 服务器地址。
   ///
   /// Param [webSocketPort] 私有部署时的 WebSocket 服务器端口。
@@ -1051,8 +1013,6 @@ class ChatOptions {
     String? dnsUrl,
     int dohVendor = 1,
     String? restServer,
-    int? imPort,
-    String? imServer,
     String? webSocketServer,
     int? webSocketPort,
     int? chatAreaCode,
@@ -1092,8 +1052,6 @@ class ChatOptions {
           dnsUrl: dnsUrl,
           dohVendor: dohVendor,
           restServer: restServer,
-          imPort: imPort,
-          imServer: imServer,
           webSocketServer: webSocketServer,
           webSocketPort: webSocketPort,
           chatAreaCode: chatAreaCode ?? ChatAreaCode.GLOB,
@@ -1179,10 +1137,6 @@ class ChatOptions {
   /// Param [dohVendor] The DoH vendor, effective only when [enableDNSConfig] is `true`. (Default) `1`: China; `2`: Global; `0`: disabled.
   ///
   /// Param [restServer] The REST server for private deployments.
-  ///
-  /// Param [imPort] The IM server port for private deployments.
-  ///
-  /// Param [imServer] The IM server URL for private deployment.
   ///
   /// Param [webSocketServer] The WebSocket server for private deployments.
   ///
@@ -1281,10 +1235,6 @@ class ChatOptions {
   ///
   /// Param [restServer] 私有部署时的 REST 服务器地址。
   ///
-  /// Param [imPort] 私有部署时的 IM 服务器端口。
-  ///
-  /// Param [imServer] 私有部署时的 IM 服务器地址。
-  ///
   /// Param [webSocketServer] 私有部署时的 WebSocket 服务器地址。
   ///
   /// Param [webSocketPort] 私有部署时的 WebSocket 服务器端口。
@@ -1338,8 +1288,6 @@ class ChatOptions {
     String? dnsUrl,
     int dohVendor = 1,
     String? restServer,
-    int? imPort,
-    String? imServer,
     String? webSocketServer,
     int? webSocketPort,
     int? chatAreaCode,
@@ -1378,8 +1326,6 @@ class ChatOptions {
           dnsUrl: dnsUrl,
           dohVendor: dohVendor,
           restServer: restServer,
-          imPort: imPort,
-          imServer: imServer,
           webSocketServer: webSocketServer,
           webSocketPort: webSocketPort,
           chatAreaCode: chatAreaCode ?? ChatAreaCode.GLOB,
@@ -1422,8 +1368,6 @@ class ChatOptions {
     this.dnsUrl,
     this.dohVendor = 1,
     this.restServer,
-    this.imPort,
-    this.imServer,
     this.webSocketServer,
     this.webSocketPort,
     this.chatAreaCode = ChatAreaCode.GLOB,
@@ -1462,8 +1406,6 @@ class ChatOptions {
     );
     data.putIfNotNull("dnsUrl", dnsUrl);
     data.putIfNotNull("enableDNSConfig", enableDNSConfig);
-    data.putIfNotNull("imPort", imPort);
-    data.putIfNotNull("imServer", imServer);
     data.putIfNotNull("webSocketServer", webSocketServer);
     data.putIfNotNull("webSocketPort", webSocketPort);
     data.putIfNotNull("isAutoDownload", isAutoDownloadThumbnail);
@@ -1597,8 +1539,6 @@ class ChatOptions {
       dnsUrl: dnsUrl,
       dohVendor: dohVendor,
       restServer: restServer,
-      imPort: imPort,
-      imServer: imServer,
       webSocketServer: webSocketServer,
       webSocketPort: webSocketPort,
       chatAreaCode: chatAreaCode,

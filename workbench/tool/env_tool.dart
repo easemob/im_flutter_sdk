@@ -119,7 +119,6 @@ Map<String, Object?> buildEnvironment({
     final requiredServers = <String, Object?>{
       'webSocketServer': config['webSocketServer'],
       'restServer': config['restServer'],
-      'imServer': config['imServer'] ?? config['msyncServer'],
     };
     final missing = requiredServers.entries
         .where((entry) => _isPlaceholder(entry.value))
@@ -132,10 +131,8 @@ Map<String, Object?> buildEnvironment({
     }
     environment['enableDNSConfig'] = false;
     environment.addAll(requiredServers);
-    for (final key in const ['imPort', 'webSocketPort']) {
-      final value = config[key];
-      if (value is int && value > 0) environment[key] = value;
-    }
+    final port = config['webSocketPort'];
+    if (port is int && port > 0) environment['webSocketPort'] = port;
   }
   return environment;
 }

@@ -31,23 +31,22 @@ void main() {
       ]);
     });
 
-    test('maps private msyncServer to Flutter imServer', () {
+    test('requires only WebSocket and REST for private deployment', () {
       final environment = buildEnvironment(
         config: <String, dynamic>{
           'appKey': 'org#app',
           'enablePrivateConfig': true,
           'webSocketServer': 'wss.example.test',
           'restServer': 'https://rest.example.test',
-          'msyncServer': 'im.example.test',
-          'imPort': 6717,
+          'webSocketPort': 443,
         },
         accounts: <Map<String, Object?>>[],
       );
 
       expect(environment['enableDNSConfig'], isFalse);
-      expect(environment['imServer'], 'im.example.test');
-      expect(environment['imPort'], 6717);
-      expect(environment, isNot(contains('msyncServer')));
+      expect(environment['webSocketServer'], 'wss.example.test');
+      expect(environment['webSocketPort'], 443);
+      expect(environment['restServer'], 'https://rest.example.test');
     });
 
     test('rejects private mode without the server fields', () {
@@ -63,7 +62,7 @@ void main() {
           isA<FormatException>().having(
             (error) => error.message,
             'message',
-            contains('webSocketServer, restServer, imServer'),
+            contains('webSocketServer, restServer'),
           ),
         ),
       );

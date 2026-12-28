@@ -1,3 +1,7 @@
+## 5.3.0
+
+- Removed the TCP host and port from `ChatOptions`. For private deployments, disable DNS configuration and use `webSocketServer`, `webSocketPort`, and `restServer` (HIM-24066).
+
 ## 5.2.2
 
 - Upgraded the iOS/Android native SDKs to 5.2.2.

@@ -34,8 +34,8 @@ Token acquisition happens on the host: the tool gets an app token with
 `clientId` / `clientSecret`, uses it to get each account's user token, and never
 writes the app token or client secret to `env.dart`. Private deployment is not a
 separate mode: set the top-level `enablePrivateConfig` to `true` and fill
-`webSocketServer` / `restServer` / `msyncServer`; `msyncServer` is then mapped to
-Flutter's `imServer` and `enableDNSConfig` is forced to `false`.
+`webSocketServer` / `restServer`;
+`enableDNSConfig` is forced to `false`.
 
 Multi-device scenarios use [multi-device tool](multi/README.md) and its own
 account preparation. The manual and single-device script modes below use this

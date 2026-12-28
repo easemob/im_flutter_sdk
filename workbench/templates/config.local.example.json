@@ -22,6 +22,5 @@
   },
   "enablePrivateConfig": false,
   "webSocketServer": "TODO",
-  "restServer": "TODO",
-  "msyncServer": "TODO"
+  "restServer": "TODO"
 }
