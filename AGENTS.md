@@ -62,8 +62,8 @@ make setup   # config + deps + pods
 
 | target | Purpose |
 |--------|---------|
-| `make config` | Creates `workbench/config.local.json` and placeholder `workbench/lib/env.dart` (both gitignored) |
-| `make env-gettoken` | Fetches a User Token for each account per `workbench/config.local.json` and generates `workbench/lib/env.dart` directly (the project configures only one environment; switching environments = editing this file) |
+| `make config` | Creates `~/.config/easemob-im/flutter/config.local.json` and placeholder `workbench/lib/env.dart` |
+| `make env-gettoken` | Fetches a User Token for each account per `~/.config/easemob-im/flutter/config.local.json` and generates `workbench/lib/env.dart` directly (the project configures only one environment; set FLUTTER_CHAT_CONFIG for another file) |
 | `make auto-report PLATFORM=<android\|ios> [DEVICE=<id>] [SCRIPT=<json>]` | Runs the 5.0.0 auto script (defaults to the positive path `script_500_apis_positive.json`; use `SCRIPT=` to specify the negative script), explicitly boots the emulator, and produces sanitized events, crash evidence, and issue candidates under the Git-ignored `artifacts/single/<timestamp>/<platform>/` |
 | `make auto-compare ANDROID=<run-dir> IOS=<run-dir>` | Compares two Android/iOS runs of the same path, writes `artifacts/single/comparison-<path>-<timestamp>.md`, and exits non-zero when steps diverge |
 | `make local-deps` | Creates local dependency overrides for the main package, Android, iOS, and workbench; preserves existing override files |

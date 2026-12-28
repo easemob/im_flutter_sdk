@@ -18,7 +18,9 @@ cd /Users/asterisk/Codes/zuoyu_flutter/im_flutter_sdk/.worktree/5.1.0
 make config
 ```
 
-填写 Git 忽略的 `workbench/config.local.json`：应用凭据、测试账号及所选场景需要的群组、聊天室等资源。然后获取 Token 并生成 workbench 使用的账号配置：
+HIM-24586、HIM-24593 请用 `make auto-report` 执行。主机按脚本顺序完成 REST 操作，设备仅接收步骤结果。
+
+填写仓库外的 `~/.config/easemob-im/flutter/config.local.json`：应用凭据、测试账号及所选场景需要的群组、聊天室等资源。然后获取 Token 并生成 workbench 使用的账号配置：
 
 ```bash
 make env-gettoken

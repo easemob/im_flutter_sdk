@@ -6,6 +6,9 @@ import 'package:example/auto/script_values.dart';
 import 'package:example/auto/step_expectation.dart';
 import 'package:example/env.dart';
 
+import '../tool/env_tool.dart' show localConfigFile;
+import 'rest_steps.dart';
+
 const _packageName = 'com.example.example';
 const _reportsRelativePath = 'artifacts/single';
 const _stdoutPrefix = '[APITEST]';
@@ -240,12 +243,12 @@ Future<void> _selfTest() async {
       },
     });
     final cut = chunkedEvent.length ~/ 2;
-    _consumeChunk('1/2] ${chunkedEvent.substring(0, cut)}', state);
+    await _consumeChunk('1/2] ${chunkedEvent.substring(0, cut)}', state);
     if (state.events.isNotEmpty) {
       throw StateError('chunk reassembly self-test failed early');
     }
-    _consumeChunk('2/2] ${chunkedEvent.substring(cut)}', state);
-    _handleEventText(
+    await _consumeChunk('2/2] ${chunkedEvent.substring(cut)}', state);
+    await _handleEventText(
       jsonEncode({
         'ts': 2,
         'seq': 2,
@@ -435,7 +438,7 @@ Future<void> _prepareDevice(
   }
 
   await _ensureAndroidAppInstalled(device, workbench);
-  await _pushAndroidScript(device, script, runId);
+  await _pushAndroidFile(device, script, _androidScriptPath(runId));
   await Process.run('adb', ['-s', device, 'shell', 'input', 'keyevent', '224']);
   await _tryActivateAndroidWindow(device);
 }
@@ -482,12 +485,11 @@ Future<void> _ensureAndroidAppInstalled(
 /// app can read it regardless of how the device was provisioned. The script
 /// travels on stdin; a short or failed write is detected here instead of
 /// showing up as an opaque script.error inside the app.
-Future<void> _pushAndroidScript(
+Future<void> _pushAndroidFile(
   String device,
   File script,
-  String runId,
+  String remotePath,
 ) async {
-  final remotePath = _androidScriptPath(runId);
   // A freshly installed app has no files dir yet, and only the app uid may
   // create it.
   await _checkedProcess('adb', [
@@ -689,7 +691,14 @@ Future<void> _runFlutter(_RunState state, Directory workbench) async {
       : state.scriptHostPath;
   final process = await Process.start(
     'flutter',
-    ['run', '-d', state.device, '--dart-define=API_SCRIPT=$scriptArgument'],
+    [
+      'run',
+      '-d',
+      state.device,
+      '--dart-define=API_SCRIPT=$scriptArgument',
+      if (state.scriptSteps.any((step) => step.restParams != null))
+        '--dart-define=API_REST_REPLY_PREFIX=${state.replyPrefix}',
+    ],
     workingDirectory: workbench.path,
     runInShell: true,
   );
@@ -722,9 +731,9 @@ Future<void> _consumeLines(Stream<List<int>> stream, _RunState state) async {
     if (markerIndex >= 0) {
       final rest = line.substring(markerIndex + _markerPrefix.length);
       if (rest.startsWith(']')) {
-        _handleEventText(rest.substring(1).trim(), state);
+        await _handleEventText(rest.substring(1).trim(), state);
       } else if (rest.startsWith('+')) {
-        _consumeChunk(rest.substring(1), state);
+        await _consumeChunk(rest.substring(1), state);
       } else {
         // Keep unexpected shapes visible instead of dropping the event silently.
         final sanitized = _sanitize(line);
@@ -745,13 +754,20 @@ Future<void> _consumeLines(Stream<List<int>> stream, _RunState state) async {
   }
 }
 
-void _handleEventText(String jsonText, _RunState state) {
+Future<void> _handleEventText(String jsonText, _RunState state) async {
   try {
     final event = Map<String, dynamic>.from(jsonDecode(jsonText) as Map);
     state.events.add(event);
     state.observeEvent(event);
     state.eventsSink.writeln(jsonEncode(event));
     stdout.writeln('$_stdoutPrefix ${jsonEncode(event)}');
+    if (event['source'] == 'rest.request') {
+      await state
+          .replyToRestRequest(event['payload']?['index'])
+          .timeout(const Duration(seconds: 29), onTimeout: () {
+        state.executionErrors.add('REST step delivery timed out');
+      });
+    }
     if (event['source'] == 'script.done') {
       state.scriptDone = Map<String, dynamic>.from(
         event['payload'] as Map? ?? const {},
@@ -767,7 +783,7 @@ void _handleEventText(String jsonText, _RunState state) {
 
 /// Reassembles the ordered chunks that `LogStore` prints for events longer than
 /// the device console line limit, e.g. `[APITEST+1/2] {"ts":...`.
-void _consumeChunk(String text, _RunState state) {
+Future<void> _consumeChunk(String text, _RunState state) async {
   final close = text.indexOf(']');
   if (close <= 0) return;
   final progress = text.substring(0, close).split('/');
@@ -782,7 +798,7 @@ void _consumeChunk(String text, _RunState state) {
   pending[index - 1] = text.substring(close + 1).trimLeft();
   if (pending.any((part) => part == null)) return;
   state.pendingChunks = null;
-  _handleEventText(pending.join(), state);
+  await _handleEventText(pending.join(), state);
 }
 
 bool _isCrashEvidence(String line, {required bool scriptCompleted}) {
@@ -1332,6 +1348,7 @@ class _ScriptStep {
     required this.id,
     required this.api,
     required this.expectation,
+    this.restParams,
   });
 
   factory _ScriptStep.fromJson(Map<String, dynamic> json) {
@@ -1346,6 +1363,8 @@ class _ScriptStep {
     return _ScriptStep(
       id: json['id'] as String? ?? 'step-without-id',
       api: api,
+      restParams:
+          json['restAddGroupMember'] ?? json['restUpdateChatRoomAnnouncement'],
       expectation: json['expect'] is Map
           ? Map<String, dynamic>.from(json['expect'] as Map)
           : const <String, dynamic>{'success': true},
@@ -1355,6 +1374,7 @@ class _ScriptStep {
   final String id;
   final String api;
   final Map<String, dynamic> expectation;
+  final Map<String, dynamic>? restParams;
 }
 
 class _StepOutcome {
@@ -1473,6 +1493,56 @@ class _RunState {
         final data = item.result?['data'];
         return data is Map && data['totalCount'] == null;
       });
+
+  int? _lastRestIndex;
+
+  String get replyPrefix => platform == 'android'
+      ? '${_androidScriptPath(runId)}.rest'
+      : '${reportDir.absolute.path}/rest';
+
+  // The device can only signal readiness. Resolve the current script step here
+  // so console output cannot choose an endpoint or supply arbitrary parameters.
+  Future<void> replyToRestRequest(Object? index) async {
+    if (index is! int ||
+        index != nextStepIndex ||
+        index == _lastRestIndex ||
+        index >= scriptSteps.length) {
+      return;
+    }
+    final step = scriptSteps[index];
+    if (step.restParams == null) return;
+    _lastRestIndex = index;
+    try {
+      final result = await runRestStep(
+        step.api,
+        step.restParams!,
+        {'config': environment, 'prev': _prevData, 'step': _stepData},
+        localConfigFile(),
+      );
+      // Publish atomically, using the same transport as the input script.
+      final path = '$replyPrefix.$index.json';
+      final file = File('${reportDir.path}/rest.$index.json.tmp');
+      await file.writeAsString(jsonEncode(result), flush: true);
+      if (platform == 'android') {
+        await _pushAndroidFile(device, file, '$path.tmp');
+        await _checkedProcess('adb', [
+          '-s',
+          device,
+          'shell',
+          'run-as',
+          _packageName,
+          'mv',
+          '$path.tmp',
+          path,
+        ]);
+        await file.delete();
+      } else {
+        await file.rename(path);
+      }
+    } catch (_) {
+      executionErrors.add('Unable to deliver REST step $index result');
+    }
+  }
 
   void observeEvent(Map<String, dynamic> event) {
     if (nextStepIndex >= scriptSteps.length) return;

@@ -12,27 +12,25 @@ Before first run, from the project root:
 make setup
 ```
 
-This creates the ignored local files `workbench/config.local.json`
-(relative to the worktree root) and `lib/env.dart`
+This creates `~/.config/easemob-im/flutter/config.local.json`
+and `lib/env.dart`
 from templates, runs `flutter pub get`, and runs `pod install` if the Podfile or
 podspec changed. Existing configuration and generated environment files are kept intact.
-Fill `workbench/config.local.json` with the environment you test against,
+Fill `~/.config/easemob-im/flutter/config.local.json` with the environment you test against,
 then fetch user tokens and generate the environment:
 
 ```bash
 make env-gettoken
 ```
 
-The project configures a single environment: `workbench/config.local.json` holds that
-environment's `restApi`, `appKey`, `clientId`, `clientSecret`, accounts, groups,
-rooms, and chat options, and `make env-gettoken` writes them into `lib/env.dart`.
-To switch environments, edit or replace that file — keep your own copies (for
-example `config.ngi.json` / `config.ebs.json`) outside Git; the tool does not
-choose between environments.
+Set `FLUTTER_CHAT_CONFIG` to an absolute path outside Git to select another
+file. Move any existing `workbench/config.local.json` there before setup.
+The host exchanges client credentials for user tokens. Only user tokens,
+test resources and chat options go into `lib/env.dart`. Use `make auto-report`
+for HIM-24586 and HIM-24593 so the host can execute their REST steps.
+Keep the private JSON on the host. `API_CONFIG` accepts device data only.
 
-Token acquisition happens on the host: the tool gets an app token with
-`clientId` / `clientSecret`, uses it to get each account's user token, and never
-writes the app token or client secret to `env.dart`. Private deployment is not a
+Private deployment is not a
 separate mode: set the top-level `enablePrivateConfig` to `true` and fill
 `webSocketServer` / `restServer` / `msyncServer`; `msyncServer` is then mapped to
 Flutter's `imServer` and `enableDNSConfig` is forced to `false`.

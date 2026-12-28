@@ -1,5 +1,5 @@
 {
-  "_comment": "Local secrets and test data for the one environment you test against. Run `make env-gettoken` after editing. This project configures a single environment: to switch, edit or replace this file (keep your own copies such as config.ngi.json / config.ebs.json outside Git). Private deployment is not a separate mode: set enablePrivateConfig to true and fill the server fields below. This file is copied to example/config.local.json and is not tracked by Git.",
+  "_comment": "Local secrets and test data for the one environment you test against. Run `make env-gettoken` after editing. This project configures a single environment: to switch, edit or replace this file (keep your own copies such as config.ngi.json / config.ebs.json outside Git). Private deployment is not a separate mode: set enablePrivateConfig to true and fill the server fields below. Default location: ~/.config/easemob-im/flutter/config.local.json. Set FLUTTER_CHAT_CONFIG to an external absolute path to override.",
   "restApi": "TODO",
   "appKey": "TODO(orgName#appName)",
   "clientId": "TODO",

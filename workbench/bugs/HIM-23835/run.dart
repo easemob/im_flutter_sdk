@@ -240,31 +240,12 @@ final class _Runner {
     final requestedPath =
         options.configPath ?? Platform.environment['HIM_23835_CONFIG'];
     if (requestedPath != null && requestedPath.isNotEmpty) {
-      final file = File(requestedPath).absolute;
-      if (!await file.exists()) {
-        throw StateError('Config file not found: ${file.path}');
-      }
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! Map) {
-        throw FormatException('${file.path} must be a JSON object');
-      }
-      config = Map<String, dynamic>.from(decoded);
+      config = await readLocalConfig(
+          localConfigFile(File(requestedPath).absolute.path));
     } else if (environmentConfig != null) {
       config = environmentConfig;
     } else {
-      final file = File('${workbench.path}/config.local.json');
-      if (!await file.exists()) {
-        throw StateError(
-          'Provide --config, HIM_23835_CONFIG, or the E2E_* variables.',
-        );
-      }
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! Map) {
-        throw const FormatException(
-          'workbench/config.local.json must be a JSON object',
-        );
-      }
-      config = Map<String, dynamic>.from(decoded);
+      config = await readLocalConfig(localConfigFile());
     }
     for (final key in const ['restApi', 'appKey', 'clientId', 'clientSecret']) {
       final value = config[key];

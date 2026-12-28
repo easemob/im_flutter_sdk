@@ -7,6 +7,31 @@ import '../tool/env_tool.dart';
 
 void main() {
   group('environment generation', () {
+    test('keeps host credentials out of device data at every level', () {
+      final data = buildEnvironment(
+        config: {
+          'appKey': 'org#app',
+          'clientId': 'host-only',
+          'clientSecret': 'host-only',
+          'chatOptions': {'client_id': 'host-only'},
+          'rooms': [
+            {
+              'metadata': {'appToken': 'host-only'}
+            }
+          ],
+          'groups': [
+            {'client-secret': 'host-only'}
+          ],
+        },
+        accounts: [
+          {'id': 'u1', 'token': 'user-token', 'clientSecret': 'host-only'}
+        ],
+      );
+      final source = renderEnvironmentDart(data);
+      expect(source, isNot(contains('host-only')));
+      expect(source, contains('user-token'));
+    });
+
     test('builds the environment without private server options', () {
       final environment = buildEnvironment(
         config: <String, dynamic>{
@@ -189,7 +214,8 @@ void main() {
         await request.response.close();
       });
       try {
-        final paths = EnvPaths(temporary);
+        final paths = EnvPaths(Directory('${temporary.path}/app'),
+            File('${temporary.path}/test.json'));
         await paths.localConfig.writeAsString(jsonEncode(<String, Object?>{
           'restApi': 'http://${server.address.host}:${server.port}',
           'appKey': 'org#app',
@@ -224,7 +250,8 @@ void main() {
       final temporary =
           await Directory.systemTemp.createTemp('env-tool-legacy-');
       try {
-        final paths = EnvPaths(temporary);
+        final paths = EnvPaths(Directory('${temporary.path}/app'),
+            File('${temporary.path}/test.json'));
         await paths.localConfig.writeAsString(jsonEncode(<String, Object?>{
           'defaultCluster': 'ebs',
           'clusters': <String, Object?>{
@@ -251,7 +278,8 @@ void main() {
       final temporary =
           await Directory.systemTemp.createTemp('env-tool-missing-');
       try {
-        final paths = EnvPaths(temporary);
+        final paths = EnvPaths(Directory('${temporary.path}/app'),
+            File('${temporary.path}/test.json'));
         await paths.localConfig.writeAsString(jsonEncode(<String, Object?>{
           'restApi': 'TODO',
           'appKey': 'org#app',
@@ -276,8 +304,9 @@ void main() {
       final temporary =
           await Directory.systemTemp.createTemp('env-tool-files-');
       try {
-        final paths = EnvPaths(temporary);
-        await Directory('${temporary.path}/templates').create(recursive: true);
+        final paths = EnvPaths(Directory('${temporary.path}/app'),
+            File('${temporary.path}/test.json'));
+        await paths.configTemplate.parent.create(recursive: true);
         await paths.configTemplate.writeAsString('{"restApi": "TODO"}');
         await paths.envTemplate.writeAsString(
           'const Map<String, Object?> environment = <String, Object?>{};\n',

@@ -90,6 +90,32 @@ final class RestResourceClient {
     );
   }
 
+  Future<Map<String, dynamic>> reAddGroupMember(
+    String groupId,
+    String userId,
+  ) async {
+    final path = 'chatgroups/${Uri.encodeComponent(groupId)}/users';
+    // Clear membership from interrupted runs so re-adding triggers an event.
+    try {
+      await _request('DELETE', '$path/${Uri.encodeComponent(userId)}');
+    } on HttpException {
+      // A first run may already have no membership.
+    }
+    return _request('POST', path, body: {
+      'usernames': [userId],
+    });
+  }
+
+  Future<Map<String, dynamic>> updateRoomAnnouncement(
+    String roomId,
+    String announcement,
+  ) =>
+      _request(
+        'POST',
+        'chatrooms/${Uri.encodeComponent(roomId)}/announcement',
+        body: {'announcement': announcement},
+      );
+
   Future<String> createGroup({
     required String owner,
     required String name,

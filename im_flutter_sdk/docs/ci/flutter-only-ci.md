@@ -103,7 +103,7 @@ The input contract, direct device command, and log handling are documented in
 `ci/ensure_workbench_env.sh` creates the missing gitignored `workbench/lib/env.dart`
 placeholder for compilation and preserves an existing file. Integration tests
 take credentials from dart-defines, independently of the workbench's local data
-under `workbench/config.local.json`.
+under `~/.config/easemob-im/flutter/config.local.json`.
 
 The historical 5.0.0 positive-suite run passed 22/22 on each platform. Contact
 deletion cases check API completion; earlier local-sync failures remain recorded.

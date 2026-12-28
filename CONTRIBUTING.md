@@ -28,8 +28,8 @@ The `Makefile` at the project root is the local development entry point; run `ma
 | target | Purpose |
 |--------|---------|
 | `make setup` | Runs `config` + `deps` + `pods` in sequence |
-| `make config` | Generates `workbench/config.local.json` (from `workbench/templates/config.local.example.json`) and a placeholder `workbench/lib/env.dart` (from `workbench/templates/env.example.dart`); skipped if they already exist |
-| `make env-gettoken` | Exchanges user tokens for each account on the host per `workbench/config.local.json` and writes `workbench/lib/env.dart` directly; exits non-zero when required fields are missing or still `TODO` |
+| `make config` | Generates `~/.config/easemob-im/flutter/config.local.json` (from `workbench/templates/config.local.example.json`) and a placeholder `workbench/lib/env.dart` (from `workbench/templates/env.example.dart`); skipped if they already exist |
+| `make env-gettoken` | Exchanges user tokens for each account on the host per `~/.config/easemob-im/flutter/config.local.json` and writes `workbench/lib/env.dart` directly; exits non-zero when required fields are missing or still `TODO` |
 | `make local-deps` | Generates gitignored local dependency overrides for the main package, Android, iOS, and workbench; preserves existing files |
 | `make deps` | Runs `make local-deps`, then `flutter pub get` in the workbench directory |
 | `make pods` | Runs `deps` first, then uses mtime to check whether Podfile/podspec is newer than Podfile.lock, running `pod install` in `workbench/ios` only when needed |
@@ -52,16 +52,16 @@ For release validation, use a checkout without overrides, or temporarily move th
 
 ## Test Data Preparation
 
-Manual and single-device script modes use [the workbench environment](workbench/README.md#setup). Multi-device execution uses the standalone im-test-orchestrator repository, invoked through [workbench/multi/multi.sh](workbench/multi/multi.sh), with case files in `workbench/multi/cases/` and its own account preparation. `make config` creates `workbench/config.local.json` without overwriting an existing file.
+Manual and single-device script modes use [the workbench environment](workbench/README.md#setup). Multi-device execution uses the standalone im-test-orchestrator repository, invoked through [workbench/multi/multi.sh](workbench/multi/multi.sh), with case files in `workbench/multi/cases/` and its own account preparation. `make config` creates `~/.config/easemob-im/flutter/config.local.json` without overwriting an existing file.
 
 Workbench run data is prepared in two steps; both products are local files and neither is committed:
 
-1. **Credentials and test data**: `make config` generates `workbench/config.local.json`; fill in `restApi`, `appKey`, `clientId` / `clientSecret`, plus the test `accounts`, `groups`, and `rooms` per the `TODO` placeholders in `workbench/templates/config.local.example.json`.
-   - The project configures **one environment only**: this file describes the environment currently being run. To switch environments, edit this file's values directly, or keep multiple copies outside Git (e.g. `config.ngi.json` / `config.ebs.json`) and swap them in; the tooling does not do multi-environment selection.
+1. **Credentials and test data**: `make config` generates `~/.config/easemob-im/flutter/config.local.json`; fill in `restApi`, `appKey`, `clientId` / `clientSecret`, plus the test `accounts`, `groups`, and `rooms` per the `TODO` placeholders in `workbench/templates/config.local.example.json`.
+   - Move any previous `workbench/config.local.json` outside Git before setup. Set `FLUTTER_CHAT_CONFIG` to an absolute external path to select a different file.
    - Private deployment is not a separate mode: set the top-level `enablePrivateConfig` to `true` and fill in `webSocketServer` / `restServer` / `msyncServer`; the generated `env.dart` will carry these server fields and force `enableDNSConfig=false`.
-2. **Environment and tokens**: `make env-gettoken` exchanges an app token for each account's user token on the host and writes them directly into `workbench/lib/env.dart`. The app token and `clientSecret` are not written to the env file.
+2. **Environment and tokens**: `make env-gettoken` exchanges an app token for each account's user token on the host and writes them directly into `workbench/lib/env.dart`. The app token, `clientId` and `clientSecret` are not written to the env file.
 
-`workbench/config.local.json` and `workbench/lib/env.dart` are both gitignored; do not commit them.
+Run `make hooks` once per clone to install Git checks for every linked worktree (Python 3).
 
 ## Running and Verification
 
@@ -96,7 +96,7 @@ Each run writes `run.json`, `events.jsonl`, `crash.log`, `steps.json`, `summary.
 
 ### Quality Gate
 
-`ci/run_quality.sh` is CI's quality job — locally and in CI the same gate applies. It first generates local SDK overrides with `ci/use_local_packages.sh`, then calls `ci/ensure_workbench_env.sh`: if `workbench/lib/env.dart` does not exist, it generates an empty placeholder from `workbench/templates/env.example.dart`; if it already exists, it is kept as-is. This file is gitignored; without it a fresh checkout of the workbench cannot compile at all, and `flutter analyze` directly reports `Target of URI doesn't exist: '../env.dart'`. The script fills in only this one file — it **does not generate `workbench/config.local.json`**: the credentials in that file belong to each user's own environment configuration, read only by local `make env-gettoken`; CI does not fabricate one for anyone. It then runs in order:
+`ci/run_quality.sh` is CI's quality job — locally and in CI the same gate applies. It first generates local SDK overrides with `ci/use_local_packages.sh`, then calls `ci/ensure_workbench_env.sh`: if `workbench/lib/env.dart` does not exist, it generates an empty placeholder from `workbench/templates/env.example.dart`; if it already exists, it is kept as-is. This file is gitignored; without it a fresh checkout of the workbench cannot compile at all, and `flutter analyze` directly reports `Target of URI doesn't exist: '../env.dart'`. The script fills in only this one file — it **does not generate `~/.config/easemob-im/flutter/config.local.json`**: the credentials in that file belong to each user's own environment configuration, read only by local `make env-gettoken`; CI does not fabricate one for anyone. It then runs in order:
 
 1. `flutter pub get` in the 5 packages in sequence;
 2. `dart format --set-exit-if-changed`: checks only changed `.dart` files; the baseline is specified by `FORMAT_BASE_SHA` (CI passes the PR base / pre-push sha), falling back to `HEAD^` when unset locally;
@@ -136,7 +136,7 @@ Every device task on CI has an equivalent local script; the scripts first compar
 
 Android requires a booted emulator (the scripts hard-connect to `emulator-5554`); on iOS, `run_ios_simulator_test.sh` boots the simulator itself, with logs written to `artifacts/*.log` (gitignored).
 
-The two workbench build jobs in `ci.yml` and both `run_*_test.sh` scripts call `ci/ensure_workbench_env.sh` to create the missing `workbench/lib/env.dart` placeholder without overwriting an existing file. This satisfies the compilation dependency only. CI integration tests read credentials from dart-defines; `workbench/config.local.json` and `make env-gettoken` prepare data for the workbench's manual/script modes and do not supply the CI test configuration automatically.
+The two workbench build jobs in `ci.yml` and both `run_*_test.sh` scripts call `ci/ensure_workbench_env.sh` to create the missing `workbench/lib/env.dart` placeholder without overwriting an existing file. This satisfies the compilation dependency only. CI integration tests read credentials from dart-defines; `~/.config/easemob-im/flutter/config.local.json` and `make env-gettoken` prepare data for the workbench's manual/script modes and do not supply the CI test configuration automatically.
 
 Both `run_*_test.sh` scripts uninstall the app before running to avoid leftover login state in cold-start cases such as `FL-APP-001`. Reinstalling does not remove server-side history. Contact deletion cases prepare friendship only and check the delete API's successful completion; they do not prepare or inspect conversations or messages.
 
