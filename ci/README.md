@@ -56,7 +56,7 @@ bash ci/nightly_local.sh android
 bash ci/nightly_local.sh ios
 ```
 
-自动准备配置还需要 `curl`、`jq`。脚本获取新 Token、准备 peer 账号，生成临时配置并在退出时删除。CI 不会自动读取 workbench 的 `config.local.json`；`make env-gettoken` 用于 workbench 的人工/脚本模式，不能代替这里的配置。
+自动准备配置还需要 `curl`、`jq`。脚本获取新 Token、准备 peer 账号，生成临时配置并在退出时删除。CI 不会自动读取 本机的 `config.local.json`；`make env-gettoken` 用于 workbench 的人工/脚本模式，不能代替这里的配置。
 
 如果已有有效的 CI dart-define JSON，可用 `E2E_CONFIG_PATH=/绝对路径/e2e-config.json` 执行 Nightly，脚本直接使用它并保留文件，不再自动刷新 Token。格式及凭据说明见 [CI 配置](../CONTRIBUTING.md)。
 

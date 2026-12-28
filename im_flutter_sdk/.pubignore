@@ -37,3 +37,9 @@ output/
 /scripts/
 /tool/
 /test/
+
+# Local IM test configuration and generated credentials.
+/example/config.local.json
+/example/lib/env.dart
+/example/lib/.env-*/
+/example/scripts/config.json
