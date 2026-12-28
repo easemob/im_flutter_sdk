@@ -10,7 +10,7 @@ PODLOCK     := $(IOS_DIR)/Podfile.lock
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup config env-gettoken auto-report auto-compare scan-deprecated local-deps deps pods clean
+.PHONY: help setup hooks config env-gettoken auto-report auto-compare scan-deprecated local-deps deps pods clean
 
 help: ## Show this help
 	@echo "im_flutter_sdk - project setup"
@@ -21,10 +21,13 @@ setup: config deps pods ## Run all setup steps
 	@echo ""
 	@echo "Setup complete. Next: cd $(EXAMPLE_DIR) && flutter run -d <device>"
 
+hooks: ## Install secret checks for all worktrees
+	python3 scripts/secret_guard.py install
+
 config: ## Create local config and placeholder env.dart if missing
 	dart run $(ENV_TOOL) ensure
 
-env-gettoken: ## Fetch tokens from example/config.local.json and write example/lib/env.dart
+env-gettoken: ## Fetch tokens from external config and write example/lib/env.dart
 	dart run $(ENV_TOOL) gettoken
 
 auto-report: local-deps ## Run 5.0.0 auto mode and write a local report: make auto-report PLATFORM=android [DEVICE=...] [SCRIPT=...]

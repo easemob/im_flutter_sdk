@@ -27,7 +27,7 @@ make setup   # 依次执行 config + deps + pods
 
 | target | 作用 |
 |--------|------|
-| `make config` | 拷贝 `im_flutter_sdk/example/templates/config.example.json` → `im_flutter_sdk/example/scripts/config.json`（已存在则跳过） |
+| `make config` | 创建仓外配置 `~/.config/easemob-im/flutter/config.local.json` 和示例 `lib/env.dart` 占位文件，已有文件保留 |
 | `make local-deps` | 为主包、Android、iOS 和 example 生成被 Git 忽略的本地依赖 override，保留已有文件 |
 | `make deps` | 先执行 `make local-deps`，再在 example 目录执行 `flutter pub get` |
 | `make pods` | 在 `example/ios` 执行 `pod install`（仅 Podfile/podspec 变更时执行，mtime 检测） |
@@ -48,10 +48,12 @@ override 只对当前解析的根包生效，不会从依赖包继承。因此�
 
 ## 测试数据准备
 
-example 应用的运行需要真实测试数据，配置在 `im_flutter_sdk/example/scripts/config.json`（含 appKey、测试账号等敏感信息，已 gitignore，不入库）：
+每个克隆执行一次 `make hooks`，为所有关联工作树安装 Git 检查（需要 Python 3）。
+已有 `im_flutter_sdk/example/config.local.json` 时先迁到仓外。默认路径为 `~/.config/easemob-im/flutter/config.local.json`，也可设置 `FLUTTER_CHAT_CONFIG` 指向仓外绝对路径。
 
-1. `make config` 生成模板副本；
-2. 按 `templates/config.example.json` 中的占位符填写真实 appKey、测试账号、群组/聊天室 id 等。
+1. `make config` 创建缺失的配置模板，填写应用凭据、测试账号、群组和聊天室。
+2. `make env-gettoken` 在主机换取用户令牌，生成 `im_flutter_sdk/example/lib/env.dart`。
+3. 设备 CI 使用独立的 `E2E_*` 输入或本地的 `E2E_CONFIG_PATH`。
 
 ## 运行与验证
 
