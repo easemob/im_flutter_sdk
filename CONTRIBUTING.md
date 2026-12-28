@@ -61,7 +61,7 @@ Workbench run data is prepared in two steps; both products are local files and n
    - Private deployment is not a separate mode: set the top-level `enablePrivateConfig` to `true` and fill in `webSocketServer` / `restServer` / `msyncServer`; the generated `env.dart` will carry these server fields and force `enableDNSConfig=false`.
 2. **Environment and tokens**: `make env-gettoken` exchanges an app token for each account's user token on the host and writes them directly into `workbench/lib/env.dart`. The app token, `clientId` and `clientSecret` are not written to the env file.
 
-Run `make hooks` once per clone to install Git checks for every linked worktree (Python 3).
+Install Python 3 and Gitleaks v8 (`brew install gitleaks` on macOS). Run `make hooks` after cloning or updating the rules to refresh the shared pre-commit and pre-push checks for all worktrees. To reproduce the GitHub Actions check for pull requests and long-term branch pushes, run `python3 scripts/secret_guard.py ci <full-base-sha>`.
 
 ## Running and Verification
 
