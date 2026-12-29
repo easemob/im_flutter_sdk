@@ -3,14 +3,84 @@ import 'dart:io';
 
 const _placeholderPrefix = 'TODO';
 
+File localConfigFile() {
+  final override = Platform.environment['FLUTTER_CHAT_CONFIG'];
+  final home =
+      Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'];
+  late final File file;
+  if (override != null && override.isNotEmpty) {
+    file = File(override);
+    if (!file.isAbsolute) {
+      throw const FormatException('FLUTTER_CHAT_CONFIG must be absolute');
+    }
+  } else {
+    if (home == null || home.isEmpty) {
+      throw const FormatException(
+          'Set FLUTTER_CHAT_CONFIG to an external file');
+    }
+    file = File('$home/.config/easemob-im/flutter/config.local.json');
+  }
+
+  // Resolve links before checking the enclosing worktree, including linked
+  // worktrees where .git is a file. Check missing paths before creating them.
+  if (file.path.split(Platform.pathSeparator).contains('..') ||
+      FileSystemEntity.isLinkSync(file.path)) {
+    throw const FormatException('Use the actual configuration file path');
+  }
+  final repository = File.fromUri(Platform.script)
+      .parent
+      .parent
+      .parent
+      .parent
+      .resolveSymbolicLinksSync();
+  var parent = file.absolute.parent;
+  while (!parent.existsSync() && parent.path != parent.parent.path) {
+    parent = parent.parent;
+  }
+  final missing = file.absolute.path.substring(parent.path.length);
+  parent = Directory(parent.resolveSymbolicLinksSync());
+  final resolved = parent.path + missing;
+  while (true) {
+    if (parent.path == repository) {
+      throw const FormatException('Keep the configuration outside Git');
+    }
+    if (FileSystemEntity.typeSync('${parent.path}/.git') !=
+        FileSystemEntityType.notFound) {
+      // Some developers track dotfiles in HOME. Only accept the private
+      // directory when Git ignores it and tracks no entries under it.
+      if (home != null &&
+          parent.path == Directory(home).resolveSymbolicLinksSync() &&
+          _ignoredPrivateDirectory(parent, resolved)) {
+        break;
+      }
+      throw const FormatException('Keep the configuration outside Git');
+    }
+    if (parent.path == parent.parent.path) break;
+    parent = parent.parent;
+  }
+  return file;
+}
+
+bool _ignoredPrivateDirectory(Directory home, String resolved) {
+  const relative = '.config/easemob-im/';
+  final prefix = Directory.fromUri(home.uri.resolve(relative)).path;
+  if (!resolved.startsWith(prefix)) return false;
+  ProcessResult git(List<String> args) =>
+      Process.runSync('git', args, workingDirectory: home.path);
+  if (git(['check-ignore', '-q', '--', relative]).exitCode != 0) return false;
+  final tracked = git(['ls-files', '--', relative]);
+  return tracked.exitCode == 0 && tracked.stdout == '';
+}
+
 /// Local files the example reads. The project configures a single environment:
 /// `config.local.json` holds its credentials and test data, and
 /// `lib/env.dart` is the generated Dart view of it.
 class EnvPaths {
-  EnvPaths(this.exampleDir);
+  EnvPaths(this.exampleDir, this.localConfig);
 
   factory EnvPaths.fromScript() {
-    return EnvPaths(File.fromUri(Platform.script).parent.parent);
+    return EnvPaths(
+        File.fromUri(Platform.script).parent.parent, localConfigFile());
   }
 
   final Directory exampleDir;
@@ -18,14 +88,14 @@ class EnvPaths {
   File get configTemplate =>
       File('${exampleDir.path}/templates/config.local.example.json');
   File get envTemplate => File('${exampleDir.path}/templates/env.example.dart');
-  File get localConfig => File('${exampleDir.path}/config.local.json');
+  final File localConfig;
   File get activeEnv => File('${exampleDir.path}/lib/env.dart');
 }
 
 Future<void> main(List<String> args) async {
-  final paths = EnvPaths.fromScript();
   final command = args.isEmpty ? 'help' : args.first;
   try {
+    final paths = EnvPaths.fromScript();
     switch (command) {
       case 'ensure':
         await ensureLocalFiles(paths);
@@ -53,18 +123,29 @@ Usage:
 }
 
 Future<void> ensureLocalFiles(EnvPaths paths) async {
+  final directory = paths.localConfig.parent;
+  if (!await directory.exists()) {
+    await directory.create(recursive: true);
+    await _restrictPermissions(directory);
+  }
   await _copyIfMissing(paths.configTemplate, paths.localConfig);
   await _copyIfMissing(paths.envTemplate, paths.activeEnv);
 }
 
 Future<void> _copyIfMissing(File source, File target) async {
+  if (await FileSystemEntity.isLink(target.path)) {
+    throw const FormatException('Use regular files for local credentials');
+  }
   if (await target.exists()) {
+    await _restrictPermissions(target);
     stdout.writeln('Skip: ${target.path} already exists');
     return;
   }
   await target.parent.create(recursive: true);
-  await target.writeAsString(await source.readAsString(), flush: true);
+  final template = await source.readAsString();
+  await target.create(exclusive: true);
   await _restrictPermissions(target);
+  await target.writeAsString(template, flush: true);
   stdout.writeln('Created: ${target.path}');
 }
 
@@ -83,7 +164,21 @@ Future<void> generateEnvironment(EnvPaths paths) async {
       appToken: appToken,
     );
     final environment = buildEnvironment(config: config, accounts: accounts);
-    await _atomicWrite(paths.activeEnv, renderEnvironmentDart(environment));
+    final output = renderEnvironmentDart(environment);
+    for (final secret in [
+      config['clientId'] as String,
+      config['clientSecret'] as String,
+      appToken
+    ]) {
+      final literal = _dartLiteral(secret);
+      if (output.contains(literal) ||
+          (secret.length >= 8 &&
+              output.contains(literal.substring(1, literal.length - 1)))) {
+        throw const FormatException(
+            'Application credential found in device data');
+      }
+    }
+    await _atomicWrite(paths.activeEnv, output);
     stdout.writeln(
       'Generated ${paths.activeEnv.path} (${accounts.length} accounts)',
     );
@@ -129,7 +224,31 @@ Map<String, Object?> buildEnvironment({
       if (value is int && value > 0) environment[key] = value;
     }
   }
-  return environment;
+  return _deviceFields(environment);
+}
+
+// Options and resource metadata may contain arbitrary nested maps.
+const _hostKeys = {
+  'clientid',
+  'clientsecret',
+  'apptoken',
+  'appaccesstoken',
+  'accesstoken'
+};
+
+Map<String, Object?> _deviceFields(Map fields) {
+  return <String, Object?>{
+    for (final entry in fields.entries)
+      if (!_hostKeys.contains(
+          entry.key.toString().replaceAll(RegExp('[-_]'), '').toLowerCase()))
+        entry.key.toString(): _deviceValue(entry.value),
+  };
+}
+
+Object? _deviceValue(Object? value) {
+  if (value is Map) return _deviceFields(value);
+  if (value is List) return value.map(_deviceValue).toList();
+  return value;
 }
 
 List<Map<String, Object?>> _resources(Object? raw) {
@@ -243,9 +362,7 @@ class TokenClient {
   }) async {
     final appKey = config['appKey'].toString().split('#');
     if (appKey.length != 2 || appKey.any((part) => part.isEmpty)) {
-      throw FormatException(
-        'invalid appKey, expected orgName#appName: ${config['appKey']}',
-      );
+      throw const FormatException('invalid appKey, expected orgName#appName');
     }
     final base = config['restApi'].toString().replaceFirst(RegExp(r'/+$'), '');
     final uri = Uri.parse('$base/${appKey[0]}/${appKey[1]}/token');
@@ -263,18 +380,14 @@ class TokenClient {
       decoded = jsonDecode(text);
     } on FormatException {
       throw HttpException(
-        'HTTP ${response.statusCode}: ${text.substring(0, text.length.clamp(0, 200).toInt())}',
-        uri: uri,
-      );
+          'Invalid token response (HTTP ${response.statusCode})');
     }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      final error = decoded is Map
-          ? '${decoded['error'] ?? ''} ${decoded['error_description'] ?? ''}'
-              .trim()
-          : decoded.toString();
-      throw HttpException('HTTP ${response.statusCode}: $error', uri: uri);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        decoded is! Map) {
+      throw HttpException('Token request failed (HTTP ${response.statusCode})');
     }
-    return Map<String, dynamic>.from(decoded as Map);
+    return Map<String, dynamic>.from(decoded);
   }
 
   String _accessToken(Map<String, dynamic> response, String label) {
@@ -289,7 +402,13 @@ class TokenClient {
 }
 
 Future<Map<String, dynamic>> _readJsonObject(File file) async {
-  final decoded = jsonDecode(await file.readAsString());
+  final text = await file.readAsString();
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    throw FormatException('Invalid JSON in ${file.path}');
+  }
   if (decoded is! Map) {
     throw FormatException('${file.path} must contain a JSON object');
   }
@@ -334,14 +453,23 @@ bool _isPlaceholder(Object? value) {
 
 Future<void> _atomicWrite(File target, String content) async {
   await target.parent.create(recursive: true);
-  final temporary = File('${target.path}.tmp');
-  await temporary.writeAsString(content, flush: true);
-  await temporary.rename(target.path);
-  await _restrictPermissions(target);
+  final directory = await target.parent.createTemp('.env-');
+  try {
+    final temporary = File('${directory.path}/env.dart');
+    await temporary.create(exclusive: true);
+    await _restrictPermissions(temporary);
+    await temporary.writeAsString(content, flush: true);
+    await temporary.rename(target.path);
+  } finally {
+    await directory.delete(recursive: true);
+  }
 }
 
-Future<void> _restrictPermissions(File file) async {
-  if (!Platform.isWindows) {
-    await Process.run('chmod', ['600', file.path]);
+Future<void> _restrictPermissions(FileSystemEntity entity) async {
+  if (Platform.isWindows) return;
+  final mode = entity is Directory ? '700' : '600';
+  final result = await Process.run('chmod', [mode, entity.path]);
+  if (result.exitCode != 0) {
+    throw FileSystemException('Could not restrict permissions', entity.path);
   }
 }

@@ -12,10 +12,9 @@ Before first run, from the project root:
 make setup
 ```
 
-This creates `scripts/config.json` from the template (edit it with your appKey
-and credentials), runs `flutter pub get`, and runs `pod install` if the Podfile
-or podspec changed. See the project root README for details on individual
-`make` targets.
+Fill `~/.config/easemob-im/flutter/config.local.json` or set `FLUTTER_CHAT_CONFIG`
+to another absolute file path outside Git. Run `make env-gettoken` on the host
+to generate `lib/env.dart` with user tokens and test data.
 
 ## Page flow
 
@@ -58,13 +57,10 @@ flutter run --dart-define=API_SCRIPT=/absolute/path/script.json \
             --dart-define=API_CONFIG=/absolute/path/config.json   # optional
 ```
 
-`API_CONFIG` points to a JSON file with test data (appKey, accounts, group/room
-ids). When omitted, a `config.json` next to the script file is used
-automatically. With a config file, `init` and `login` can be left out of the
-script: `init` is derived from the config's EMOptions keys (`appKey`,
-`autoLogin`, `debugMode`, `enableUserInfo`, `enableAutoSyncContacts`) and
-`login` from `loginUser` + `loginToken`/`loginPassword`. Explicit `init` /
-`login` blocks in the script override the derived values.
+The default test data comes from `lib/env.dart`. Use `API_CONFIG` only for
+device data (app key, accounts with user tokens, group and room IDs).
+Keep the external credential file on the host. Explicit `init` and `login`
+blocks in the script override the derived values.
 
 ```json
 {
@@ -98,19 +94,8 @@ script: `init` is derived from the config's EMOptions keys (`appKey`,
   keeps running so listeners keep logging.
 - Without `API_SCRIPT`, the app behaves as the manual tester above.
 
-**Android note**: the emulator/device has its own filesystem — host paths do not
-exist there (the iOS simulator shares the host fs, Android does not). Push the
-files into the app-specific external dir first and reference the device paths:
-
-```
-adb push scripts/script_422_apis.json /sdcard/Android/data/com.example.example/files/
-adb push scripts/config.json          /sdcard/Android/data/com.example.example/files/
-flutter run --dart-define=API_SCRIPT=/sdcard/Android/data/com.example.example/files/script_422_apis.json \
-            --dart-define=API_CONFIG=/sdcard/Android/data/com.example.example/files/config.json
-```
-
-A full example covering the 4.22 additions lives at `scripts/script_422_apis.json`
-(expects the keys of `scripts/config.json`).
+On Android, run `make auto-report PLATFORM=android SCRIPT=<scenario.json>`
+from the repository root to transfer the scenario to the device.
 
 ## Coverage scope
 
