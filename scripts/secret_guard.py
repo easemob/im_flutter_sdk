@@ -4,6 +4,7 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -102,6 +103,19 @@ def remote_tips(url):
     return [line.split()[0] for line in known.splitlines() if b" commit " in line]
 
 
+def gitleaks(*args):
+    # Installed hooks use the shared copy even on branches without the rules.
+    directory = Path(__file__).parent
+    if directory.name == "scripts":
+        directory = directory.parent
+    config = directory / ".gitleaksconfig.toml"
+    result = subprocess.run(
+        ["gitleaks", *args, "--redact", "--no-banner", "--config", str(config)]
+    )
+    if result.returncode:
+        sys.exit("SDK-guard: Gitleaks failed. Check the staged files or outgoing commits.")
+
+
 def scan_push(url, read):
     tips = set()
     bases = set()
@@ -121,10 +135,14 @@ def scan_push(url, read):
             new_ref = True
     if not tips:
         return
-    if git("rev-parse", "--is-shallow-repository").strip() == b"true":
-        sys.exit("SDK-guard: fetch full history before pushing.")
     if new_ref:
         bases.update(remote_tips(url))
+    scan_history(tips, bases, read)
+
+
+def scan_history(tips, bases, read):
+    if git("rev-parse", "--is-shallow-repository").strip() == b"true":
+        sys.exit("SDK-guard: fetch full history before scanning.")
     for tip in tips:
         scan_files(tree(tip), tip[:12].decode(), read)
     revisions = [*tips, *(b"^" + base for base in bases)]
@@ -135,6 +153,10 @@ def scan_push(url, read):
         scan_text(message, short)
         files = changes("diff-tree", "--root", "-m", "-r", "--no-commit-id", commit)
         scan_files(files, short, read)
+    if commits:
+        # Only pass resolved Git object IDs, never branch names or user input.
+        options = " ".join(revision.decode() for revision in revisions)
+        gitleaks("detect", "--log-opts=--diff-merges=first-parent " + options)
 
 
 def check(hook):
@@ -157,13 +179,29 @@ def check(hook):
 
         if hook == "pre-push":
             scan_push(sys.argv[3], read)
+        elif hook == "ci":
+            tip = git("rev-parse", "--verify", "HEAD").strip()
+            base = sys.argv[2] if len(sys.argv) > 2 else ""
+            # Manual checks use the current commit. New branches have a zero base.
+            if not base:
+                bases = git("rev-list", "-1", "--parents", tip).split()[1:]
+            elif re.fullmatch("0{40}", base):
+                bases = []
+            elif re.fullmatch("[0-9a-f]{40}", base):
+                bases = [git("rev-parse", "--verify", base + "^{commit}").strip()]
+            else:
+                sys.exit("SDK-guard: invalid base SHA.")
+            scan_history([tip], bases, read)
         elif hook in ("pre-commit", "pre-merge-commit"):
             scan_files(changes("diff", "--cached"), "index", read)
+            gitleaks("protect", "--staged")
         else:
             sys.exit("Usage: python3 scripts/secret_guard.py install")
 
 
 def install():
+    if not shutil.which("gitleaks"):
+        sys.exit("SDK-guard: install Gitleaks v8 before installing hooks.")
     hooks = Path(os.fsdecode(git("rev-parse", "--git-common-dir").strip())) / "hooks"
     effective = Path(os.fsdecode(git("rev-parse", "--git-path", "hooks").strip()))
     if effective.resolve() != hooks.resolve():
@@ -179,9 +217,10 @@ exec python3 "$(dirname "$0")/secret_guard.py" "$(basename "$0")" "$@"
         if path.is_symlink() or (path.exists() and path.read_bytes() != wrapper):
             sys.exit(f"SDK-guard: existing {name} hook. Keep it and review setup.")
     with tempfile.TemporaryDirectory(dir=hooks) as temp:
-        script = Path(temp) / "secret_guard.py"
-        script.write_bytes(Path(__file__).read_bytes())
-        script.replace(hooks / script.name)
+        for source in (Path(".gitleaksconfig.toml"), Path(__file__)):
+            path = Path(temp) / source.name
+            path.write_bytes(source.read_bytes())
+            path.replace(hooks / path.name)
         for name in names:
             path = Path(temp) / name
             path.write_bytes(wrapper)
@@ -195,5 +234,7 @@ if __name__ == "__main__":
             install()
         else:
             check(sys.argv[1])
+    except FileNotFoundError as error:
+        sys.exit(f"SDK-guard: missing dependency {error.filename}.")
     except (IndexError, ValueError, OSError, subprocess.CalledProcessError):
         sys.exit("SDK-guard: check failed. Verify dependencies, fetch remote refs and retry.")

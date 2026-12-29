@@ -48,7 +48,7 @@ override 只对当前解析的根包生效，不会从依赖包继承。因此�
 
 ## 测试数据准备
 
-每个克隆执行一次 `make hooks`，为所有关联工作树安装 Git 检查（需要 Python 3）。
+安装 Python 3 和 Gitleaks 8（macOS 可用 `brew install gitleaks`），在首次克隆或规则更新后执行 `make hooks`。所有关联工作树共享提交前和推送前检查。GitHub Actions 对 PR 和长期分支推送执行相同检查。可用 `python3 scripts/secret_guard.py ci <基线提交的完整 SHA>` 在本地复查。
 已有 `im_flutter_sdk/example/config.local.json` 时先迁到仓外。默认路径为 `~/.config/easemob-im/flutter/config.local.json`，也可设置 `FLUTTER_CHAT_CONFIG` 指向仓外绝对路径。
 
 1. `make config` 创建缺失的配置模板，填写应用凭据、测试账号、群组和聊天室。
