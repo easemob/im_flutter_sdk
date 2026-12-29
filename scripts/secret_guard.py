@@ -140,6 +140,21 @@ def scan_push(url, read):
     scan_history(tips, bases, read)
 
 
+def new_ref_bases():
+    # A new branch or tag has no before SHA. Exclude only established lines,
+    # never the newly created branch itself. scan_history still checks its tree.
+    lines = {"main", "4.x", "5.x"}
+    current = os.environ.get("GITHUB_REF")
+    refs = git("for-each-ref", "--format=%(refname:strip=3) %(objectname)", "refs/remotes/origin")
+    bases = []
+    for ref in refs.splitlines():
+        branch, oid = ref.split()
+        name = os.fsdecode(branch)
+        if name in lines and current != "refs/heads/" + name:
+            bases.append(oid)
+    return bases
+
+
 def scan_history(tips, bases, read):
     if git("rev-parse", "--is-shallow-repository").strip() == b"true":
         sys.exit("SDK-guard: fetch full history before scanning.")
@@ -186,7 +201,7 @@ def check(hook):
             if not base:
                 bases = git("rev-list", "-1", "--parents", tip).split()[1:]
             elif re.fullmatch("0{40}", base):
-                bases = []
+                bases = new_ref_bases()
             elif re.fullmatch("[0-9a-f]{40}", base):
                 bases = [git("rev-parse", "--verify", base + "^{commit}").strip()]
             else:
