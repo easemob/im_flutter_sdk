@@ -1,29 +1,31 @@
-
-# Simple task runner for repo-local skills
-# Usage: make <target> [VAR=VALUE ...]
-
-PY ?= python3
+# Linux Desktop test entry point and repo-local helpers
+PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+SKILLS := ../.agents/skills
 SKILL_CREATOR ?= $(HOME)/.codex/skills/.system/skill-creator
-ADB ?= adb
-WS_HOST ?= 127.0.0.1
-WS_PORT ?= 4000
-WS_PATH ?= /iov/websocket/dual
-WS_STATE_DIR ?= $(CURDIR)/.local
+SDK_PREFIX ?= $(IM_CPP_SDK_ROOT)
+CPP_BUILD := .local/cpp-build
+CPP_CONTRACT := .local/cpp-contract
+QA_OUT ?= .local/cpp-qa
+BUILD_JOBS ?= 1
+RUN := scripts/run.sh
+# Preserve quoted pytest nodeids without asking the shell to evaluate their contents.
+export IM_CPP_MAKE_ARGS := $(value ARGS)
+unexport ARGS
 
-.PHONY: help ws-bridge-up ws-bridge-down test-local ws-bridge-local ws-bridge-reverse \
-        ws-call ws-wait create-users delete-user \
-        contact-establish contact-delete contact-block contact-unblock \
-        skills-validate test test-allure test-html test-chat-strict test-chat-discover \
-        setup-emulator clean
+.PHONY: help package cpp-build cpp-qa cpp-contract cpp-check test-local test test-allure test-html test-chat-strict test-tools \
+        ws-call ws-wait create-users delete-user contact-establish contact-delete \
+        contact-block contact-unblock skills-validate clean
 
 help:
-	@echo "Available targets:"
-	@echo "  setup-emulator     Prepare two minimal Android emulators (deviceA/deviceB)"
-	@echo "  ws-bridge-up       Start relay, configure emulator reverse, write local env"
-	@echo "  ws-bridge-down     Remove reverse and stop the managed local relay"
-	@echo "  test-local         Run pytest with generated local WS env [ARGS]"
-	@echo "  ws-bridge-local    Start local topic relay [WS_HOST, WS_PORT, WS_PATH]"
-	@echo "  ws-bridge-reverse  Reverse WS_PORT for online Android emulators [ADB]"
+	@echo "  package            Export standalone runner + cases + media to out/native-auto-test.tar.gz"
+	@echo "  cpp-build          Build the Linux x86_64 host with SDK_PREFIX=/path/to/install"
+	@echo "  cpp-qa             Build test SDK and runner with CORE_SOURCE and EMCLIENT_DEPENDENCY_ROOT"
+	@echo "  cpp-contract       Offline Wrapper tests only, CORE_SOURCE=/path/to/emclient-linux"
+	@echo "  cpp-check          Initialize and close the SDK pair (ARGS='--config ... --lanes 2')"
+	@echo "  test-local, test   Run Linux Desktop cases, e.g. ARGS='--lanes 2 -q tests/chat'"
+	@echo "  test-allure        Same runner with per-run Allure reports"
+	@echo "  test-html          Also write an HTML report per attempt"
+	@echo "  test-tools         Run device-free controller tests"
 	@echo "  ws-call            MANAGER, CMD [, INFO, DEVICE, TOPIC, EVENT, EVENT_TIMEOUT]"
 	@echo "  ws-wait            [DEVICE, TOPIC] (one of CMD or EVENT)"
 	@echo "  create-users       USERS='u1 u2' or FROM_FILE=users.json [PASSWORD=1]"
@@ -32,48 +34,60 @@ help:
 	@echo "  contact-delete     INITIATOR_DEVICE=... FRIEND_USER_ID=... [KEEP_CONVERSATION=1]"
 	@echo "  contact-block      DEVICE=... USER_ID=..."
 	@echo "  contact-unblock    DEVICE=... USER_ID=..."
-	@echo "  skills-validate    Validate skill folders under skills/"
-	@echo "  test               Run pytest (pass ARGS=... to forward extra args)"
-	@echo "  test-allure        Run pytest with --alluredir=out/allure-results"
-	@echo "  test-html          Run pytest with HTML report to out/report.html"
+	@echo "  skills-validate    Validate repository skills and documentation"
 
-# --- Emulator setup (two minimal AVDs for deviceA/deviceB) ---
-setup-emulator:
-	bash skills/im-flutter-run/scripts/setup_emulator.sh
+package:
+	$(PY) scripts/package_runner.py out/native-auto-test.tar.gz
 
-# --- Local WebSocket relay ---
-ws-bridge-up:
-	PY="$(PY)" ADB="$(ADB)" WS_HOST="$(WS_HOST)" WS_PORT="$(WS_PORT)" \
-	  WS_PATH="$(WS_PATH)" WS_STATE_DIR="$(WS_STATE_DIR)" \
-	  bash scripts/ws_bridge_local.sh up
+cpp-build:
+	cmake -S ../im_cpp_test -B "$(CPP_BUILD)" -DCMAKE_CXX_COMPILER=clang++ \
+	  -DCMAKE_BUILD_TYPE=Release -UEMClient_DIR -DCMAKE_PREFIX_PATH="$(SDK_PREFIX)"
+	cmake --build "$(CPP_BUILD)" --parallel 2
 
-ws-bridge-down:
-	PY="$(PY)" ADB="$(ADB)" WS_HOST="$(WS_HOST)" WS_PORT="$(WS_PORT)" \
-	  WS_PATH="$(WS_PATH)" WS_STATE_DIR="$(WS_STATE_DIR)" \
-	  bash scripts/ws_bridge_local.sh down
+cpp-qa:
+	@test -f "$(CORE_SOURCE)/desktop/sdk/src/backend.h" -a -d "$(EMCLIENT_DEPENDENCY_ROOT)/licenses" || \
+	  { echo "Set CORE_SOURCE and EMCLIENT_DEPENDENCY_ROOT to the #2491 source and complete Linux bundle" >&2; exit 2; }
+	@test "$$(uname -s)-$$(uname -m)" = Linux-x86_64
+	@test ! -e "$(QA_OUT)" || { echo "Choose an unused QA_OUT directory" >&2; exit 2; }
+	$(PY) ../im_cpp_test/qa/stage.py --source "$(CORE_SOURCE)" --output "$(QA_OUT)/source"
+	$(PY) "$(QA_OUT)/source/desktop/tools/audit_dependencies.py" --bundle "$(abspath $(EMCLIENT_DEPENDENCY_ROOT))" \
+	  --check-target linux-x86_64 --configuration Release --sqlcipher --output "$(QA_OUT)/dependencies.json"
+	CC=clang CXX=clang++ CXXFLAGS=-stdlib=libc++ cmake -G Ninja \
+	  -S "$(QA_OUT)/source/desktop" -B "$(QA_OUT)/build" -DCMAKE_BUILD_TYPE=Release \
+	  -DEMCLIENT_DEPENDENCY_ROOT="$(abspath $(EMCLIENT_DEPENDENCY_ROOT))"
+	cmake --build "$(QA_OUT)/build" --parallel "$(BUILD_JOBS)"
+	ctest --test-dir "$(QA_OUT)/build" --no-tests=error --output-on-failure
+	cmake --install "$(QA_OUT)/build" --prefix "$(abspath $(QA_OUT))/sdk"
+	BUILD_JOBS="$(BUILD_JOBS)" bash ../im_cpp_test/qa/package.sh "$(QA_OUT)" "$(EMCLIENT_DEPENDENCY_ROOT)/licenses"
 
-test-local:
-	@test -f "$(WS_STATE_DIR)/ws-bridge.env" || { \
-	  echo "本地 WebSocket 环境不存在，请先执行 make ws-bridge-up"; exit 2; \
-	}
-	@PY="$(PY)" WS_HOST="$(WS_HOST)" WS_PORT="$(WS_PORT)" \
-	  WS_PATH="$(WS_PATH)" WS_STATE_DIR="$(WS_STATE_DIR)" \
-	  bash scripts/ws_bridge_local.sh check
-	@set -a; . "$(WS_STATE_DIR)/ws-bridge.env"; set +a; \
-	  $(PY) -m pytest $(ARGS)
+cpp-contract:
+	@test -f "$(CORE_SOURCE)/desktop/sdk/src/backend.h" || { echo "Set CORE_SOURCE to emclient-linux #2491"; exit 2; }
+	CXXFLAGS=-stdlib=libc++ cmake -G Ninja -S tests/tools/desktop -B "$(CPP_CONTRACT)" \
+	  -DCMAKE_CXX_COMPILER=clang++ -DPython3_EXECUTABLE="$$($(PY) -c 'import sys; print(sys.executable)')" \
+	  -DCORE_SOURCE="$(abspath $(CORE_SOURCE))" -DHOST_SOURCE="$(abspath ../im_cpp_test)"
+	cmake --build "$(CPP_CONTRACT)" --parallel 2
+	ctest --test-dir "$(CPP_CONTRACT)" --output-on-failure
 
-ws-bridge-local:
-	$(PY) -m src.tools.ws_relay_server \
-	  --host "$(WS_HOST)" --port "$(WS_PORT)" --path "$(WS_PATH)"
+cpp-check:
+	@PYTHON="$(PY)" bash "$(RUN)" --check
 
-ws-bridge-reverse:
-	ADB="$(ADB)" WS_PORT="$(WS_PORT)" bash scripts/adb_reverse_ws_bridge.sh
+test test-local test-allure:
+	@PYTHON="$(PY)" bash "$(RUN)"
+
+test-html:
+	@PYTHON="$(PY)" bash "$(RUN)" --attempt-html
+
+test-chat-strict:
+	@PYTHON="$(PY)" bash "$(RUN)" -q tests/chat -s
+
+test-tools:
+	$(PY) -m pytest -q tests/tools
 
 # --- WebSocket calls ---
 ws-call:
 	@[ -n "$(MANAGER)" ] || { echo "MANAGER is required"; exit 2; }
 	@[ -n "$(CMD)" ] || { echo "CMD is required"; exit 2; }
-	$(PY) skills/im-ws/scripts/ws_call.py \
+	$(PY) scripts/ws_call.py \
 	  --manager "$(MANAGER)" --cmd "$(CMD)" \
 	  $(if $(INFO),--info-json '$(INFO)') \
 	  $(if $(DEVICE),--device "$(DEVICE)") \
@@ -87,7 +101,7 @@ ws-call:
 
 ws-wait:
 	@if [ -z "$(CMD)" ] && [ -z "$(EVENT)" ]; then echo "One of CMD or EVENT is required"; exit 2; fi
-	$(PY) skills/im-ws/scripts/ws_wait.py \
+	$(PY) scripts/ws_wait.py \
 	  $(if $(DEVICE),--device "$(DEVICE)") \
 	  $(if $(TOPIC),--topic "$(TOPIC)") \
 	  $(if $(CMD),--cmd "$(CMD)") \
@@ -97,16 +111,16 @@ ws-wait:
 # --- REST user provisioning ---
 create-users:
 	@if [ -n "$(USERS)" ]; then \
-	  $(PY) skills/im-rest-users/scripts/create_users.py --user $(USERS) $(if $(PASSWORD),--password $(PASSWORD)); \
+	  $(PY) scripts/create_users.py --user $(USERS) $(if $(PASSWORD),--password $(PASSWORD)); \
 	elif [ -n "$(FROM_FILE)" ]; then \
-	  $(PY) skills/im-rest-users/scripts/create_users.py --from-file $(FROM_FILE); \
+	  $(PY) scripts/create_users.py --from-file $(FROM_FILE); \
 	else \
 	  echo "USERS='u1 u2' or FROM_FILE=users.json is required"; exit 2; \
 	fi
 
 delete-user:
 	@[ -n "$(USERNAME)" ] || { echo "USERNAME is required"; exit 2; }
-	$(PY) skills/im-rest-users/scripts/delete_user.py --username $(USERNAME)
+	$(PY) scripts/delete_user.py --username $(USERNAME)
 
 # --- Contact flows ---
 contact-establish:
@@ -114,53 +128,35 @@ contact-establish:
 	@[ -n "$(PEER_DEVICE)" ] || { echo "PEER_DEVICE is required"; exit 2; }
 	@[ -n "$(USER_A)" ] || { echo "USER_A is required"; exit 2; }
 	@[ -n "$(USER_B)" ] || { echo "USER_B is required"; exit 2; }
-	$(PY) skills/im-contact-flow/scripts/contact_flow.py establish-friends \
+	$(PY) scripts/contact_flow.py establish-friends \
 	  --initiator-device $(INITIATOR_DEVICE) --peer-device $(PEER_DEVICE) \
 	  --user-a $(USER_A) --user-b $(USER_B) $(if $(REASON),--reason "$(REASON)")
 
 contact-delete:
 	@[ -n "$(INITIATOR_DEVICE)" ] || { echo "INITIATOR_DEVICE is required"; exit 2; }
 	@[ -n "$(FRIEND_USER_ID)" ] || { echo "FRIEND_USER_ID is required"; exit 2; }
-	$(PY) skills/im-contact-flow/scripts/contact_flow.py delete-friend \
+	$(PY) scripts/contact_flow.py delete-friend \
 	  --initiator-device $(INITIATOR_DEVICE) --friend-user-id $(FRIEND_USER_ID) \
 	  $(if $(KEEP_CONVERSATION),--keep-conversation)
 
 contact-block:
 	@[ -n "$(DEVICE)" ] || { echo "DEVICE is required"; exit 2; }
 	@[ -n "$(USER_ID)" ] || { echo "USER_ID is required"; exit 2; }
-	$(PY) skills/im-contact-flow/scripts/contact_flow.py block --device $(DEVICE) --user-id $(USER_ID)
+	$(PY) scripts/contact_flow.py block --device $(DEVICE) --user-id $(USER_ID)
 
 contact-unblock:
 	@[ -n "$(DEVICE)" ] || { echo "DEVICE is required"; exit 2; }
 	@[ -n "$(USER_ID)" ] || { echo "USER_ID is required"; exit 2; }
-	$(PY) skills/im-contact-flow/scripts/contact_flow.py unblock --device $(DEVICE) --user-id $(USER_ID)
+	$(PY) scripts/contact_flow.py unblock --device $(DEVICE) --user-id $(USER_ID)
 
 # --- Validate skills ---
 skills-validate:
-	$(PY) $(SKILL_CREATOR)/scripts/quick_validate.py skills/im-ws
-	$(PY) $(SKILL_CREATOR)/scripts/quick_validate.py skills/im-rest-users
-	$(PY) $(SKILL_CREATOR)/scripts/quick_validate.py skills/im-contact-flow
-
-# --- Tests ---
-test:
-	$(PY) -m pytest $(ARGS)
-
-test-allure:
-	mkdir -p out/allure-results
-	$(PY) -m pytest --alluredir=out/allure-results $(ARGS)
-
-test-html:
-	mkdir -p out
-	$(PY) -m pytest --html=out/report.html --self-contained-html $(ARGS)
-
-# --- Chat test presets ---
-test-chat-strict:
-	@echo "[Strict] chat suite (CASES_DISCOVER=0)"
-	CASES_DISCOVER=0 WS_DEBUG=0 $(PY) -m pytest -q tests/chat -s $(ARGS)
-
-test-chat-discover:
-	@echo "[Discover] chat suite (CASES_DISCOVER=1, WS_DEBUG=1)"
-	CASES_DISCOVER=1 WS_DEBUG=1 $(PY) -m pytest -q tests/chat -s $(ARGS)
+	$(PY) -m pytest -q tests/tools/test_harness_layout.py
+	@if [ -f "$(SKILL_CREATOR)/scripts/quick_validate.py" ]; then \
+	  set -e; for skill in $(SKILLS)/*/SKILL.md; do \
+	    $(PY) "$(SKILL_CREATOR)/scripts/quick_validate.py" "$${skill%/*}"; \
+	  done; \
+	fi
 
 clean:
 	rm -rf out

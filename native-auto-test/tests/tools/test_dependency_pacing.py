@@ -41,7 +41,7 @@ def test_dependency_operation_has_explicit_pause(file, function, command):
 
 
 def test_all_business_cases_have_audit_entries():
-    inventory = (ROOT.parent / 'docs/case-dependency-audit.md').read_text()
+    inventory = (ROOT.parents[1] / 'docs/testing/case-dependency-audit.md').read_text()
     nodeids = set()
     for path in ROOT.rglob('test_*.py'):
         if 'tools' in path.relative_to(ROOT).parts:

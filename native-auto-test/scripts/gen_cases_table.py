@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Extract all pytest test cases and generate a Chinese cases table (markdown).
+"""Extract business test functions and generate a Chinese cases table (markdown).
 
 Description priority:
-  1) per-case record docs: docs/agents/<module>/CASES_RECORD.zh.md
+  1) per-case record docs: docs/cases/<module>/CASES_RECORD.zh.md
      (provides API grouping, normal/exception category, and rich description)
   2) the test function docstring
   3) humanized function name fallback
@@ -15,9 +15,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS_DIR = ROOT / "tests"
-DOCS_DIR = ROOT / "docs" / "agents"
-OUT = ROOT / "docs" / "CASES_TABLE.zh.md"
-OUT_XLSX = ROOT / "docs" / "CASES_TABLE.zh.xlsx"
+DOCS_DIR = ROOT.parent / "docs" / "cases"
+OUT = ROOT / "out" / "CASES_TABLE.zh.md"
+OUT_XLSX = ROOT / "out" / "CASES_TABLE.zh.xlsx"
 
 HEADER = ["API所属模块", "API覆盖项", "用例函数", "功能描述", "操作步骤", "预期结果", "测试文件", "执行", "级别", "备注"]
 
@@ -126,7 +126,7 @@ def expected_from_desc(desc: str, category: str) -> str:
 
 
 def build_rows():
-    """Return (rows, counts) for all test_ functions across tests/."""
+    """Return (rows, counts) for business tests, excluding offline tools."""
     rec = parse_record_docs()
     rows = []
     counts = {}
@@ -134,6 +134,8 @@ def build_rows():
         rel = str(py.relative_to(TESTS_DIR.parent))
         parts = py.relative_to(TESTS_DIR).parts
         module = parts[0] if len(parts) > 1 else "root"
+        if module == "tools":
+            continue
         tree = ast.parse(py.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
@@ -170,7 +172,7 @@ def main():
 
     L = []
     L.append("# 自动化测试用例总表（native-auto-test）\n")
-    L.append(f"> 自动生成（含未提交改动）。统计口径：`tests/**/test_*.py` 中的 `test_` 函数，共 **{len(rows)}** 条。\n")
+    L.append(f"> 业务测试共 **{len(rows)}** 个函数，排除 `tests/tools/`。参数化用例数量以 `--collect-only` 为准。\n")
     L.append("## 用例数量统计（按模块）\n")
     L.append("| API 所属模块 | 用例数 |")
     L.append("|---|---|")

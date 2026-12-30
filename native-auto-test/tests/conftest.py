@@ -120,7 +120,7 @@ def _session_login(
         return False
 
     with _allure_step("Session 登录"):
-        has_rest_token = has_rest_credentials()
+        has_rest_token = bool(os.getenv('IM_CPP_ACCOUNTS')) or has_rest_credentials()
         # 仅在未配置 REST token 时，走 WS createAccount 预创建
         if not has_rest_token:
             try:
@@ -403,6 +403,9 @@ def api_device_b():
 def _test_usernames() -> tuple[str, str, str]:
     """生成测试用例用的用户名：test + 月日 + [TEST_USER_PREFIX] + user1/user2。
     多 lane 并行时，通过 TEST_USER_PREFIX 环境变量隔离账号，避免登录互踢/状态污染。"""
+    if managed := os.getenv("IM_CPP_ACCOUNTS"):
+        from src.cpp_runner.accounts import read_users
+        return read_users(Path(managed))
     from datetime import datetime
     prefix = os.getenv("TEST_USER_PREFIX", "")
     mmdd = datetime.now().strftime("%m%d")
@@ -416,6 +419,10 @@ def created_test_users():
     若未配置 REST 凭据（环境文件 app.server.client_id/client_secret），则不创建/不删除，直接使用日期用户名。
     返回 (user_a, user_b)。
     """
+    if os.getenv("IM_CPP_ACCOUNTS"):
+        # The Linux controller owns the complete create/retry/delete lifetime.
+        yield _test_usernames()
+        return
     global _LAST_CREATE_USERS_ERROR
     _LAST_CREATE_USERS_ERROR = ""
     keep_users = os.getenv("KEEP_TEST_USERS", "0") in ("1", "true", "True")
@@ -510,7 +517,15 @@ def global_login_logout(request: pytest.FixtureRequest):
     device_b = request.getfixturevalue("device_b")
     created_test_users = request.getfixturevalue("created_test_users")
     user_a, user_b, user_c = created_test_users
-    _session_login(device_a, device_b, user_a, user_b, SESSION_PWD)
+    password = SESSION_PWD
+    if os.getenv("IM_CPP_ACCOUNTS"):
+        from src.tools.config import get_sdk_login_password
+        password = get_sdk_login_password()
+    _session_login(device_a, device_b, user_a, user_b, password)
+    if os.getenv("IM_CPP_ACCOUNTS"):
+        for dev, expected in ((device_a, user_a), (device_b, user_b)):
+            if dev.call("Client", Cmd.getCurrentUser.value, info={}).get("result") != expected:
+                pytest.exit("Desktop SDK 当前用户与本组分配不一致，已中止")
     yield
     _session_logout(device_a, device_b)
 

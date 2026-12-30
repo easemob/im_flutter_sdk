@@ -54,7 +54,6 @@ websocket:
   debug:
     dump_events: true
     relax_event_match: false
-    sniff_seconds: 20
 topics:
   deviceA: adc
   deviceB: adc01

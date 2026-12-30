@@ -1,0 +1,4 @@
+interface:
+  display_name: IM Contact Flow
+  short_description: Diagnose contacts and block lists on a Linux C++ pair.
+  default_prompt: Use $im-contact-flow to check the authorized pair and verify the requested contact flow.

@@ -16,11 +16,11 @@ from openpyxl.styles import Alignment
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_cases_table import build_rows  # noqa: E402
 
-DEFAULT = "/Users/kk/Desktop/隔舱测试/im-flutter-sdk.xlsx"
-
 
 def main():
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(DEFAULT)
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: python3 scripts/fill_expected_results.py /path/to/file.xlsx")
+    target = Path(sys.argv[1])
     if not target.exists():
         print(f"file not found: {target}")
         sys.exit(1)

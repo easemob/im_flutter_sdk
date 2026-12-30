@@ -1,9 +1,13 @@
 # 环信 im flutter sdk 项目介绍
 
 1. 使用联合插件的方式开发，支持安卓，iOS，鸿蒙 三个平台;
-2. sdk readme 在 [README](/im_flutter_sdk/README.md);
+2. sdk readme 在 [README](im_flutter_sdk/README.md);
 
 
+
+## 本地自动化测试
+
+[Linux C++ 运行指南](native-auto-test/README.md) · [仓库维护入口](AGENTS.md) · [用例编写与断言](docs/testing/case-authoring.md)
 
 ## 如何添加鸿蒙支持
 

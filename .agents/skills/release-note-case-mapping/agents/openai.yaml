@@ -1,0 +1,4 @@
+interface:
+  display_name: Release Note Case Mapping
+  short_description: Map SDK release-note changes to test coverage.
+  default_prompt: Use $release-note-case-mapping to map release notes to covered cases and gaps, then verify the marker selection.

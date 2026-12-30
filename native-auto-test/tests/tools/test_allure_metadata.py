@@ -278,7 +278,7 @@ def test_retry(kind, payload):
         assert len({r['historyId'] for r in attempts}) == 1
         assert all(r['steps'][0]['attachments'] for r in attempts)
 
-    flaky = subprocess.run([sys.executable, str(ROOT / 'skills/im-flutter-run/scripts/mark_flaky.py'),
+    flaky = subprocess.run([sys.executable, str(ROOT / 'scripts/mark_flaky.py'),
                             str(results)], capture_output=True, text=True, timeout=15)
     assert flaky.returncode == 0, flaky.stdout + flaky.stderr
     assert 'Flaky-marked 1 case(s)' in flaky.stdout

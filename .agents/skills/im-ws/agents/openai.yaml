@@ -1,0 +1,4 @@
+interface:
+  display_name: IM WebSocket
+  short_description: Inspect commands and events on a Linux C++ test lane.
+  default_prompt: Use $im-ws with the selected lane bridge to inspect the requested command or event.

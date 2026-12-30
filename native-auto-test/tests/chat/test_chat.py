@@ -1,15 +1,4 @@
-"""
-已拆分：该文件仅保留空壳或最小回归用例。
-完整用例请见：
-- tests/chat/test_chat_send_receive.py
-- tests/chat/test_chat_translate.py
-- tests/chat/test_chat_errors.py
-- tests/chat/test_chat_history_attach_lang.py
-
-注意：按 AGENTS.zh.md 的流程执行：
-- 发现阶段：`CASES_DISCOVER=1 WS_DEBUG=1 pytest -q tests/chat/... -s`
-- 收紧阶段：对齐 envelope + 关键字段，收紧 ignore_keys；避免 `assert_error(..., code=500)` 一刀切。
-"""
+"""Chat 补充回归。编写规范见 docs/testing/case-authoring.md。"""
 from __future__ import annotations
 from src.tools.case_timing_defaults import RECEIVE_TIMEOUT_FLOOR
 from src.tools.case_timing import pause as timing_pause

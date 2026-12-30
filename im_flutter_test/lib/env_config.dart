@@ -32,7 +32,7 @@ class EnvConfigResult {
 
 /// 解析 `app:` schema 的环境配置并构建 [EMOptions]。
 ///
-/// 映射（见 .doc/specs/shared-runtime-config/design.md）：
+/// 映射（见 docs/specs/shared-runtime-config/design.md）：
 /// - appkey -> appKey
 /// - sdk.rest_host（空则 server.base_url）-> restServer
 /// - sdk.msync.tcp_host/tcp_port -> imServer/imPort
