@@ -280,3 +280,33 @@ def test_create_users_cli_uses_config_and_omits_password_from_error_log(tmp_path
     assert requests == [[{"username": "alice", "password": "90210"}]]
     captured = capsys.readouterr()
     assert "90210" not in captured.err + captured.out
+
+
+def test_additional_users_cleanup_on_partial_failure(tmp_path, store, monkeypatch):
+    monkeypatch.setenv("IM_CPP_ACCOUNTS", str(tmp_path / "lane0.accounts.json"))
+    create = accounts._post_create_single_user
+
+    def reject_second(*args):
+        return ("exists", None) if store else create(*args)
+
+    monkeypatch.setattr(accounts, "_post_create_single_user", reject_second)
+    with pytest.raises(RuntimeError, match="creation not confirmed"):
+        with accounts.additional_users(2, "private-test-sentinel"):
+            pytest.fail("must not reuse an existing account")
+    assert store == [("create", store[0][1]), ("delete", store[0][1])]
+
+
+def test_additional_users_are_isolated_and_cleaned(tmp_path, store, monkeypatch):
+    main = tmp_path / "lane0.accounts.json"
+    main.write_text("untouched")
+    monkeypatch.setenv("IM_CPP_ACCOUNTS", str(main))
+    with pytest.raises(AssertionError, match="case failed"):
+        with accounts.additional_users(48, "private-test-sentinel") as users:
+            assert len(users) == len(set(users)) == 48
+            assert store == [("create", name) for name in users]
+            raise AssertionError("case failed")
+    assert store[48:] == [("delete", name) for name in users]
+    assert main.read_text() == "untouched"
+    journal, = tmp_path.glob("*.extra.json")
+    assert json.loads(journal.read_text())["owned"] == []
+    assert "private-test-sentinel" not in journal.read_text()

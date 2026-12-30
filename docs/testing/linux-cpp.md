@@ -43,12 +43,13 @@ make cpp-contract CORE_SOURCE=/path/to/emclient-linux
 
 | 检查 | 观察结果 |
 |---|---|
-| 用例清单 | 保留 738 个 nodeid 和长参数 ID。其中 5 个非文本消息离线编辑场景因 [HIM-25093](https://j1.private.easemob.com/browse/HIM-25093) 显式跳过，原断言保留 |
+| 用例清单 | 保留原 738 个 nodeid 和长参数 ID，增加 31 条 Reaction 批量详情用例，共 769 条。其中 5 个非文本消息离线编辑场景因 [HIM-25093](https://j1.private.easemob.com/browse/HIM-25093) 显式跳过，原断言保留 |
 | 工具与契约 | `make test-tools` 覆盖命令行、协议、临时账号清理、分片、内存采样和报告。Linux 还会验证真实 `/proc` 读取 |
 | 独立编译检查 | 宿主与安装版 SDK 一起在 Linux 以 Clang、libc++ 和 C++17 编译 |
 | codec | 9 类消息的公开数据类型、嵌套属性、HEIC 及媒体路径限制 |
 | protocol | 两个真实 Wrapper 进程。检查本地受理 ID、终态 ID、收到和送达回调、通讯录、资料、群和聊天室、子区事件、免打扰、表情、编辑和翻译。103 条本地消息跨页，验证相邻会话不被修改 |
 | integration | 4 组 8 个进程就绪和退出。以 2 组并行跑 40 条原有用例，检查每条的 Allure historyId 和 pytest_nodeid，核对 6 个模拟账号的创建和清理。用例列表见 [integration.py](../../native-auto-test/tests/tools/desktop/integration.py) |
+| Reaction 批量详情 | 另用一组双进程执行 9 条单聊和 1 条空 ID 用例。模拟后端按顺序记录各账号的添加和移除操作，用于检查双端读取、分页和参数传递。服务端排序需单独联网验收 |
 | 4 组复测 | 同一批 40 条用例按 10、10、10、10 分片，8 个进程并行，40 条均通过，无重复和漏报，12 个模拟账号均已清理。两轮按用例去重为 40 条 |
 | 失败路径 | 未接入命令、故意先失败再通过、提前中止、SIGTERM、协议异常和进程崩溃独立检查，不计入 40 条通过项 |
 
@@ -56,7 +57,7 @@ make cpp-contract CORE_SOURCE=/path/to/emclient-linux
 
 运行 `python scripts/check_cpp_commands.py --json` 可定位引用文件及行号。静态分析统计可识别的命令名，覆盖 Cmd 引用和字面量调用。这里只核对名称，不推导用例通过率，也不保证每个参数、返回值、错误码或监听事件的语义相同。
 
-目前在 252 个命令和 91 个事件中均能找到对应的处理逻辑。以下 21 个命令与 4 个事件需要配套的测试扩展。标准包缺少相关入口，收到未支持的命令会返回 `bridgeError` 并使执行失败。SDK 有原生错误码时透传，只有 Wrapper 错误时使用独立负数。
+目前在 253 个命令和 91 个事件中均能找到对应的处理逻辑。以下 21 个命令与 4 个事件需要配套的测试扩展。标准包缺少相关入口，收到未支持的命令会返回 `bridgeError` 并使执行失败。SDK 有原生错误码时透传，只有 Wrapper 错误时使用独立负数。
 
 | 范围 | 需要测试扩展的命令 |
 |---|---|
@@ -81,6 +82,7 @@ make cpp-contract CORE_SOURCE=/path/to/emclient-linux
 
 ### 解释原业务用例时要注意的差异
 
+- `fetchReactionDetailBatch` 通过 `ChatManager` 将 `msgId`、`limit` 传给 Desktop 的 `fetch_reaction_detail_batch`。沿用旧接口的 `count` 字段和 SDK 返回顺序。旧宿主需重新编译，详见[用例与账号要求](../cases/chat/CASES_DEFERRED.zh.md)。
 - `fetchReactionList` 仅在 `chatType=1` 时使用 `groupchat`。移动端插件会把其余非零类型映射为 ChatRoom，但 Android SDK 的 `EMChatManager.getReactionList` 对非群聊仍使用 `chat`。C++ 宿主在这个命令中按最终请求转换，例如 `chatType=-1` 走 `chat`。其他接口保留各自的聊天室语义。不要将 HTTP 500 兜底为空列表。
 - `changeChatRoomSubject` 和 `changeChatRoomDescription` 的错误描述由服务端返回。相同输入在 Lite 和 NGI 可返回不同的长度上限，详见[聊天室用例记录](../cases/chatroom/CASES_RECORD.zh.md)。超长用例只验证拒绝响应，不能证明临界值一定能成功写入。
 - 原始请求沿用 Flutter 的方法通道。群名用 `name`，群描述用 `desc`。只发 `subject` 或 `description` 时移动端取空串。测试空串的结果不能证明长文本真的提交给了服务端。修改后应再从服务端读取非空值核对。

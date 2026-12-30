@@ -91,6 +91,7 @@ ACTIONS = {
     'fetchPinnedMessages': '获取置顶消息', 'pinnedMessages': '获取本地置顶消息',
     'addReaction': '添加消息表情回复', 'removeReaction': '删除消息表情回复',
     'fetchReactionList': '获取消息表情回复列表', 'fetchReactionDetail': '获取消息表情回复详情',
+    'fetchReactionDetailBatch': '批量查询消息各表情的最近添加用户',
     'translateMessage': '翻译消息', 'downloadAttachment': '下载消息附件',
     'downloadThumbnail': '下载消息缩略图', 'downloadBigImage': '下载消息原图',
     'downloadAndParseCombineMessage': '下载并解析合并消息',

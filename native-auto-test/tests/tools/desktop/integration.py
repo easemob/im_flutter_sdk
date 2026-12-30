@@ -65,7 +65,8 @@ def launch(host, directory, url, args, *, expected=0, cancel_marker=None, check_
         appkey="offline#bridge", server=dict(base_url=url, client_id="fixture", client_secret="private-sentinel"),
         sdk=dict(user_login_password="1", msync=dict(protocol="tcp", tcp_host="127.0.0.1",
                                                      tcp_port=6717, use_ssl=False)),
-        case_timing={"step": 0, "settle": {"normal": 0}, "drain": {"generic": 0.01, "offline": 0.01}}))))
+        case_timing={"step": 0, "settle": {"normal": 0, "parent_message": 0, "sort_spacing": 0},
+                     "drain": {"generic": 0.01, "offline": 0.01}}))))
     env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG", "LD_LIBRARY_PATH") if k in os.environ}
     env.update(PYTHON=sys.executable, NO_PROXY="*", IM_BRIDGE_CONFIG=str(ROOT / "config/bridge.yaml"))
     cmd = ["bash", str(RUN), "--host", str(host), "--config", str(env_file),
@@ -178,6 +179,18 @@ def verify(host, directory):
         assert len(reports) == len(cases) == len({r["historyId"] for r in reports})
         assert {label["value"] for r in reports for label in r["labels"]
                 if label["name"] == "pytest_nodeid"} == set(cases)
+
+        # Two independent SDK processes share only the offline lane's ordered reaction operations.
+        batch = "tests/chat/test_chat_reaction_batch.py::test_batch_"
+        reaction_cases = [batch + name + "[single]" for name in (
+            "ascending", "matches_full_detail", "limit_one_vs_first_page", "independent_reactions",
+            "readd_moves_to_end", "duplicate_keeps_order", "repeatable", "empty_and_removed", "logged_out",
+        )] + [batch + "empty_message_id"]
+        folder = launch(host, directory, url, ["-q", *reaction_cases])
+        assert_cleanup(calls, 3)
+        results = json.loads((folder / "lane0.result.json").read_text())["results"]
+        assert results == dict.fromkeys(reaction_cases, "passed")
+
         # No compatibility fallback and no successful negative assertion on bridge failures.
         folder = launch(host, directory, url, ["-q", UNMAPPED], expected=1)
         assert_cleanup(calls, 3)

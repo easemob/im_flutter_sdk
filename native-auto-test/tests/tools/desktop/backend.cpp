@@ -672,13 +672,39 @@ struct Offline final : Unsupported {
         out = local[id];
         return {};
     }
-    std::map<std::string, std::vector<Reaction>> reactions;
+    // Both peers use the same lane. Replay the serial, acknowledged operations in arrival order.
+    std::vector<Reaction> reactions_for(const std::string& id) const {
+        std::map<std::string, Strings> members;
+        std::ifstream log(lane / "reactions.log");
+        std::string message, key, actor;
+        bool add;
+        while (log >> std::quoted(message) >> std::quoted(key) >> std::quoted(actor) >> add) {
+            if (message != id) continue;
+            auto& users = members[key];
+            if (add) users.push_back(actor);
+            else users.erase(std::remove(users.begin(), users.end(), actor), users.end());
+        }
+        std::vector<Reaction> result;
+        for (const auto& [emoji, users] : members) {
+            if (users.empty()) continue;
+            const bool own = std::find(users.begin(), users.end(), user) != users.end();
+            result.push_back({emoji, static_cast<std::uint32_t>(users.size()), users, own});
+        }
+        return result;
+    }
     Error react(const std::string& id, const std::string& key, bool add) {
         Message m;
         if (auto e = get_message(id, m)) return e;
-        auto& items = reactions[id];
-        items.clear();
-        if (add) items.push_back(Reaction{key, 1, {user}, true});
+        if (add) {
+            for (const auto& item : reactions_for(id))
+                if (item.reaction == key && item.self_reacted)
+                    return {ErrorCode::core_failure, 1301, "the user is already operation this message"};
+        }
+        std::ofstream log(lane / "reactions.log", std::ios::app);
+        log << std::quoted(id) << ' ' << std::quoted(key) << ' ' << std::quoted(user) << ' ' << add << '\n';
+        log.close();
+        if (!log) return {ErrorCode::internal_failure, 0, "offline reaction write failed"};
+        auto items = reactions_for(id);
         events.reactions_changed({ReactionChange{id, user, m.conversation_id, items,
             {{user, key, add ? ReactionOperate::add : ReactionOperate::remove}}}});
         return {};
@@ -689,12 +715,30 @@ struct Offline final : Unsupported {
                           std::map<std::string, std::vector<Reaction>>& out) override {
         if (type != (group_id.empty() ? ChatType::single : ChatType::group))
             return {ErrorCode::invalid_argument, 0, "unexpected reaction conversation type"};
-        for (const auto& id : ids) out[id] = reactions[id];
+        for (const auto& id : ids) out[id] = reactions_for(id);
         return {};
     }
-    Error fetch_reaction_detail(const std::string& id, const std::string& key, const std::string&,
-                                int, ReactionDetailPage& out) override {
-        for (const auto& item : reactions[id]) if (item.reaction == key) out.reaction = item;
+    Error fetch_reaction_detail_batch(const std::string& id, int limit, std::vector<Reaction>& out) override {
+        if (id.empty()) return {ErrorCode::invalid_argument, 110, "'messageId' can not be null"};
+        if (limit < 1 || limit > 50) return {ErrorCode::invalid_argument, 110, "'limit' must be in [1, 50]"};
+        out = reactions_for(id);
+        for (auto& item : out) {
+            if (item.users.size() > static_cast<size_t>(limit))
+                item.users.erase(item.users.begin(), item.users.end() - limit);
+        }
+        return {};
+    }
+    Error fetch_reaction_detail(const std::string& id, const std::string& key, const std::string& cursor,
+                                int size, ReactionDetailPage& out) override {
+        for (const auto& item : reactions_for(id)) {
+            if (item.reaction != key) continue;
+            const auto start = cursor.empty() ? 0 : std::stoul(cursor);
+            if (start >= item.users.size() || size <= 0) return {ErrorCode::invalid_argument};
+            const auto end = std::min(start + size, item.users.size());
+            out.reaction = item;
+            out.reaction.users.assign(item.users.begin() + start, item.users.begin() + end);
+            if (end < item.users.size()) out.cursor = std::to_string(end);
+        }
         return {};
     }
     Error edit_message(const std::string& id, const MessageBody& body, const std::string& ext,

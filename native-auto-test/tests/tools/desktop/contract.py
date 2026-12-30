@@ -76,6 +76,8 @@ async def exercise(exe, folder):
     }
     async with peer(exe, folder, "deviceA") as a, peer(exe, folder, "deviceB") as b:
         assert a.proc.pid != b.proc.pid
+        signed_out = await a.call("fetchReactionDetailBatch", dict(msgId="mid", limit=1), "ChatManager")
+        assert signed_out.get("result") == dict(code=-1006, description="Login before using the session"), signed_out
         invalid = await a.call("login", {"userId": "tester", "pwdOrToken": "wrong", "isPassword": True})
         assert invalid["result"]["code"] == 202 and "wrong" not in str(invalid)
         for client, name in ((a, "test1"), (b, "test2")):
@@ -195,7 +197,12 @@ async def exercise(exe, folder):
         assert (await a.call("fetchReactionList", group_query, "ChatManager"))["result"] == {key["msgId"]: reactions}
         detail = await a.call("fetchReactionDetail", dict(emoji, pageSize=2), "ChatManager")
         assert detail["result"] == dict(cursor="", list=reactions)
+        batch = await a.call("fetchReactionDetailBatch", dict(key, limit=50), "ChatManager")
+        assert batch["result"] == reactions
+        invalid = await a.call("fetchReactionDetailBatch", dict(key, limit=-1), "ChatManager")
+        assert invalid["result"] == dict(code=110, description="'limit' must be in [1, 50]")
         assert (await a.call("removeReaction", emoji, "ChatManager"))["result"] is None
+        assert (await a.call("fetchReactionDetailBatch", dict(key, limit=1), "ChatManager"))["result"] == []
         assert (await a.event("onMessageReactionDidChange"))["events"][0]["operations"][0]["operate"] == 0
         update = dict(key, msgBody=dict(type=0, content="edited"), attributes={"count": 1})
         edited = (await a.call("modifyMessage", update, "ChatManager"))["result"]

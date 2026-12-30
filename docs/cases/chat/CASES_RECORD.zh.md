@@ -147,6 +147,35 @@
 38. `tests/chat/test_chat_s3_non_message_ops.py::test_chat_ack_conversation_read_empty_conv_id`
    传空会话 ID 回执会话已读，按 SDK 参数 `convId` 调用并冻结业务错误 `500/Message is invalid`。
 
+## fetchReactionDetailBatch / fetchReactionDetail（4.27.0）
+
+对应 [HIM-24719](https://j1.private.easemob.com/browse/HIM-24719) 和 [HIM-24443](https://j1.private.easemob.com/browse/HIM-24443)。[批量详情用例](../../../native-auto-test/tests/chat/test_chat_reaction_batch.py) 共 31 条，P0 为 11 条，P1 为 20 条。下表的“双场景”表示单聊和群聊各一条。
+
+NGI 联网复测 `20261230-084343-a3a79d47c5` 使用 Linux C++ Desktop SDK 4.27.0。首轮 30 条通过，SDK-05 单聊等待送达回调超时，重试该条后 31 条全部通过，无跳过或漏报。SDK-05 单聊和群聊的旧接口均在第三页返回空列表和空游标。SDK-15 返回第 2～51 位用户，顺序正确，50 个 ID 无重复，总数 51，A 的自身标记仍为真。前置条件和未解决的回调问题见[稳定性记录](CASES_DEFERRED.zh.md)。
+
+**正常与兼容场景**
+
+| 编号 | 测试函数 | 关键预期 |
+| --- | --- | --- |
+| SDK-01、02 | `test_batch_ascending` | 双场景，先 A 后 B，limit=50 得到 [A,B] |
+| SDK-03、04、13 | `test_batch_matches_full_detail` | 双场景，A、B 分别查旧接口的 👍 和 ❤️，再与新接口逐字段对比。👍 为 [A,B]，❤️ 为 [B]。仅 A 看 ❤️ 时自身标记为假 |
+| SDK-05 | `test_batch_limit_one_vs_first_page` | 双场景，先查批量 limit=1 得 [B]，总数 2，A 的自身标记为真。旧接口逐页得到 [A]、[B]，若第二页仍有新游标，再查一次须为空列表和空游标 |
+| SDK-06～08、15 | `test_batch_group_recent_members` | 4 人群聊分别取 [C,D]、[B,C,D]、[A,B,C,D]。51 人先查服务端成员名单，核对全部 50 名受邀者和 B 的收信，再验证返回第 2～51 人，总数 51。逐页核对旧接口完整名单，再比较末尾 N 人 |
+| SDK-09 | `test_batch_independent_reactions` | 双场景，👍 为 [A,B]、❤️ 为 [B,A]，limit=1 各取最后一人 |
+| SDK-10 | `test_batch_readd_moves_to_end` | 双场景，A 移除后仅剩 B，重新添加得到 [B,A] |
+| SDK-11 | `test_batch_remove_middle_member` | 3 人群聊移除 B 后得到 [A,C]，总数 2，B 的自身标记为假 |
+| SDK-12 | `test_batch_duplicate_keeps_order` | 双场景，重复添加按原用例断言 1301，随后查询仍为 [A,B] |
+| SDK-14 | `test_batch_repeatable` | 双场景，连续三次得到 [B,A] |
+| 兼容 | `test_batch_empty_and_removed` | 双场景，无表情时返回空列表，逐种删空后对应表情消失 |
+| 兼容 | `test_batch_deleted_user_id` | 群聊，注销本例独立创建的账号后保留其原始 ID |
+
+**异常场景**
+
+- `test_batch_empty_message_id` 和 `test_batch_invalid_limit` 分别验证空 ID 与 -1、0、51，均要求 Core 返回 110 和对应参数描述。
+- `test_batch_missing_message` 用不存在的数字 ID。双场景的 `test_batch_nonparticipant` 用 C 查 A/B 消息，`test_batch_logged_out` 用退出后的 B 查询。NGI 本轮验证了消息不存在 303、单聊非参与者 1302、非群成员 602 和 Desktop 未登录 -1006。
+
+每项检查 `reaction`、`userCount`（协议字段 `count`）、`userList`、`isAddedBySelf`。仅对齐外层表情，不排序或去重用户，不依赖 REST 的 `reactionId`。双端、新旧接口分别对照实际添加步骤，再比较结果。
+
 ## addReaction / removeReaction / fetchReactionList / fetchReactionDetail
 
 正常 cases
