@@ -1,5 +1,11 @@
 # Chat 模块 Cases 暂缓清单（按 API）
 
+## fetchReactionDetailBatch 前置条件与稳定性
+
+- [批量详情用例](CASES_RECORD.zh.md) 在 NGI 重试后全部通过。两次全量运行中，`test_batch_limit_one_vs_first_page[single]` 首轮均在消息准备阶段等待 `onMessagesDelivered` 超时。保留送达断言，超时原因待排查。
+- SDK-15 通过服务端成员名单和 B 端收信确认群已就绪。此前 51 人建群时未收到 B 端自动入群回调，该回调的可靠性需单独验证。
+- 4 人、51 人和注销场景共 5 条依赖 REST，缺少凭据会显式跳过。51 人场景需要群容量至少 51，额外创建 48 个临时账号。启用 `KEEP_TEST_USERS=1` 时保留账号并跳过注销用例。中断后检查同一运行目录下 `lane*.accounts.*.extra.json` 的 `owned`。
+
 ## modifyMessage / getMessage 离线编辑后读回
 
 [HIM-25093](https://j1.private.easemob.com/browse/HIM-25093) 跟踪 C++ Core 4.27.0 非文本消息的编辑信息持久化问题。以下 5 条用例保留在 `tests/chat/test_chat_offline_message_extended_operations.py` 中，用 `pytest.mark.skip` 暂停执行。

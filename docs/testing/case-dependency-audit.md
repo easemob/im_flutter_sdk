@@ -2,7 +2,7 @@
 
 范围：八模块所有 test_* 函数及可解析的本地/导入 helper；参数化分支按源码分支审阅，不代表设备执行结果。依赖审计历史状态见 `docs/specs/shared-runtime-config/tasks.md` 第 12 节；2026-09-15 删除精简状态见 `docs/archive/release-test-automation/tasks.md` 的“用例精简”章节。
 
-当前总计 494 个测试函数（不展开参数化组合）：chat=178, chatroom=67, client=11, contact=34, group=177, presence=10, push=6, user_info=11。已删除显式 skip/xfail 项；下方操作链为保留用例的历史静态审计，不表示运行覆盖，离线可达数量需重新审计。
+当前总计 510 个测试函数（不展开参数化组合）：chat=194, chatroom=67, client=11, contact=34, group=177, presence=10, push=6, user_info=11。已删除显式 skip/xfail 项；下方操作链为保留用例的历史静态审计，不表示运行覆盖，离线可达数量需重新审计。
 
 本索引的操作链/边界沿用第 12 节审计；第 13 节仅迁移时间词汇和显式 module，默认预算与操作链不变。下列等待列表是语义标签（包含共享 helper），不是可直接复制的完整调用表达式；配置以 `case-timing-inventory.md` 为准。
 
@@ -558,6 +558,103 @@
 - 登录前离线等待：公共 helper 3 秒（包含嵌套入口）。
 - 业务命令：`acceptInvitation`, `addContact`, `addReaction`, `deleteContact`, `fetchReactionList`, `getCurrentUser`, `login`, `logout`, `removeReaction`, `removeUserFromBlockList`, `sendMessageWithType`, `startCallback`, `updateAcceptInvitationAlways`。
 - 等待：`'settle.offline'`, `'step.interval'`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_ascending`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_deleted_user_id`
+
+- 通过公共 helper 切换账号，finally 恢复 B 并读回。
+- 业务命令包括 `fetchReactionDetailBatch`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`logout`、`getCurrentUser`、`login`、`startCallback`、`REST 创建临时账号`、`REST 清理临时账号`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`、`drain.offline`、`settle.offline`、`settle.normal`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_duplicate_keeps_order`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_empty_and_removed`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`removeReaction`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_empty_message_id`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`。
+- 无需额外等待。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_group_recent_members`
+
+- 通过公共 helper 切换账号，finally 恢复 B 并读回。
+- 业务命令包括 `fetchReactionDetailBatch`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`fetchReactionDetail`、`logout`、`getCurrentUser`、`login`、`startCallback`、`REST 创建临时账号`、`REST 清理临时账号`。
+- SDK-15 通过 `getGroupMemberListFromServer` 核对全部受邀者，使用 `timeout.member_state` 和 `poll.member_state`。4 人场景沿用自动入群事件。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`、`drain.offline`、`settle.offline`、`settle.normal`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_independent_reactions`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_invalid_limit`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`createGroup`、`sendMessageWithType`、`destroyGroup`。
+- 等待配置为 `step.interval`、`settle.parent_message`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_limit_one_vs_first_page`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`fetchReactionDetail`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_logged_out`
+
+- 退出后核验空会话，finally 恢复 B 并读回。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`logout`、`getCurrentUser`、`login`、`startCallback`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`、`drain.offline`、`settle.offline`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_matches_full_detail`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`fetchReactionDetail`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_missing_message`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`。
+- 无需额外等待。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_nonparticipant`
+
+- 通过公共 helper 切换账号，finally 恢复 B 并读回。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`logout`、`getCurrentUser`、`login`、`startCallback`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`、`drain.offline`、`settle.offline`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_readd_moves_to_end`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`removeReaction`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_remove_middle_member`
+
+- 通过公共 helper 切换账号，finally 恢复 B 并读回。
+- 业务命令包括 `fetchReactionDetailBatch`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`、`removeReaction`、`logout`、`getCurrentUser`、`login`、`startCallback`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`、`drain.offline`、`settle.offline`。
+
+### `tests/chat/test_chat_reaction_batch.py::test_batch_repeatable`
+
+- 无需切换账号。
+- 业务命令包括 `fetchReactionDetailBatch`、`sendMessage`、`createGroup`、`sendMessageWithType`、`destroyGroup`、`addReaction`。
+- 等待配置为 `step.interval`、`settle.parent_message`、`settle.sort_spacing`。
 
 ### `tests/chat/test_chat_reaction_fetch.py::test_chat_add_reaction_duplicate_reaction`
 

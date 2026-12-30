@@ -94,6 +94,12 @@ void Bridge::message_request(const std::string& cmd, const Json& in, Reply r) {
                 return values;
             }));
     }
+    if (cmd == "fetchReactionDetailBatch") {
+        return api.fetch_reaction_detail_batch(str(in, "msgId"), in.at("limit"),
+            r.convert([](const std::vector<Reaction>& items) {
+                return array_of(items, reaction_json);
+            }));
+    }
     if (cmd == "fetchReactionDetail") {
         return api.fetch_reaction_detail(str(in, "msgId"), str(in, "reaction"), in.value("cursor", ""),
             in.at("pageSize"), r.convert([](const ReactionDetailPage& page) {

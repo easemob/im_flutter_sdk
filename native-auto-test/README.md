@@ -33,7 +33,7 @@ bash scripts/run.sh --config /path/to/environment.yaml --lanes 1 --check
 
 ### 在 Linux 构建和检查 SDK
 
-需要完整的 252 个命令和 91 个事件映射时，用 [Linux 测试扩展](../im_cpp_test/qa/README.md) 构建配套的 SDK 和执行端。扩展调用真实 Core。下列命令在源码和完整依赖已就绪时可用。
+需要完整的 253 个命令和 91 个事件映射时，用 [Linux 测试扩展](../im_cpp_test/qa/README.md) 构建配套的 SDK 和执行端。扩展调用真实 Core。下列命令在源码和完整依赖已就绪时可用。
 
 ```bash
 make cpp-qa CORE_SOURCE=/path/to/emclient-linux EMCLIENT_DEPENDENCY_ROOT=/path/to/deps

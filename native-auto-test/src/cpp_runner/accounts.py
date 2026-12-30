@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
 from datetime import datetime
 import json
 import os
@@ -34,10 +35,10 @@ async def _finish_io(operation, *args):
 
 
 class Accounts:
-    def __init__(self, path: Path, password: str):
+    def __init__(self, path: Path, password: str, *, count: int = 3):
         self.path, self.password = path, password
         prefix = datetime.now().strftime("test%m%d") + secrets.token_hex(8)
-        self.users = tuple(f"{prefix}user{i}" for i in (1, 2, 3))
+        self.users = tuple(f"{prefix}user{i}" for i in range(1, count + 1))
         self.owned = []
         self.rest = has_rest_credentials()
         self.keep = not self.rest or os.getenv("KEEP_TEST_USERS", "").lower() in ("true", "1")
@@ -112,3 +113,20 @@ class Accounts:
         self._save()
         if self.owned and not self.keep:
             raise RuntimeError(f"account cleanup incomplete, see {self.path}")
+
+
+@contextmanager
+def additional_users(count: int, password: str):
+    """Allocate case-local REST users without changing the lane's A/B/C or retry journal."""
+    lane = Path(os.environ["IM_CPP_ACCOUNTS"])
+    journal = lane.with_suffix(f".{secrets.token_hex(8)}.extra.json")
+    extra = Accounts(journal, password, count=count)
+    if not extra.rest:
+        raise RuntimeError("additional users require REST credentials")
+    try:
+        for name in extra.users:
+            extra._create(name)
+        extra._save(ready=True)
+        yield extra.users
+    finally:
+        asyncio.run(extra._cleanup())

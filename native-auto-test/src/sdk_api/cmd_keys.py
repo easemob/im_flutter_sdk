@@ -104,6 +104,7 @@ class Cmd(str, Enum):
     removeReaction = "removeReaction"
     fetchReactionList = "fetchReactionList"
     fetchReactionDetail = "fetchReactionDetail"
+    fetchReactionDetailBatch = "fetchReactionDetailBatch"  # Desktop 4.27.0，沿用 EMMessageReaction 协议
     reportMessage = "reportMessage"
     fetchConversationsFromServerWithPage = "fetchConversationsFromServerWithPage"
     removeMessagesFromServerWithMsgIds = "removeMessagesFromServerWithMsgIds"
