@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 pytest_plugins = ("src.tools.allure_metadata", "src.tools.relationship_fixtures")
 
-from src.tools.config import get_default_topic, get_topic, has_rest_credentials
+from src.tools.config import get_default_topic, get_sdk_login_password, get_topic, has_rest_credentials
 from src.rest_api.user_api import create_users, delete_user
 from src.tools.ws_client import (
     request as ws_request,
@@ -39,7 +39,6 @@ from src import Cmd
 SESSION_FALLBACK_USER_A = "test0318user1"
 SESSION_FALLBACK_USER_B = "test0318user2"
 SESSION_FALLBACK_USER_C = "test0318user3"
-SESSION_PWD = "1"
 _LAST_CREATE_USERS_ERROR = ""
 
 
@@ -88,7 +87,7 @@ def _session_login(
     device_b,
     user_a: str,
     user_b: str,
-    password: str = "1",
+    password: str,
 ) -> None:
     """
     所有 test_* cases 执行前调用一次：deviceA 以 user_a、deviceB 以 user_b 登录，并清空该连接上的回调。
@@ -434,10 +433,9 @@ def created_test_users():
         yield user_a, user_b, user_c
         return
     with _allure_step("创建测试用户"):
+        password = get_sdk_login_password()
         create_resp = create_users([
-            {"username": user_a, "password": SESSION_PWD},
-            {"username": user_b, "password": SESSION_PWD},
-            {"username": user_c, "password": SESSION_PWD},
+            {"username": user, "password": password} for user in (user_a, user_b, user_c)
         ])
     if isinstance(create_resp, dict) and create_resp.get("error"):
         _LAST_CREATE_USERS_ERROR = json.dumps(create_resp, ensure_ascii=False, indent=2, default=str)
@@ -517,11 +515,7 @@ def global_login_logout(request: pytest.FixtureRequest):
     device_b = request.getfixturevalue("device_b")
     created_test_users = request.getfixturevalue("created_test_users")
     user_a, user_b, user_c = created_test_users
-    password = SESSION_PWD
-    if os.getenv("IM_CPP_ACCOUNTS"):
-        from src.tools.config import get_sdk_login_password
-        password = get_sdk_login_password()
-    _session_login(device_a, device_b, user_a, user_b, password)
+    _session_login(device_a, device_b, user_a, user_b, get_sdk_login_password())
     if os.getenv("IM_CPP_ACCOUNTS"):
         for dev, expected in ((device_a, user_a), (device_b, user_b)):
             if dev.call("Client", Cmd.getCurrentUser.value, info={}).get("result") != expected:

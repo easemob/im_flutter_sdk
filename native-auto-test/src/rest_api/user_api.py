@@ -1,7 +1,7 @@
 """
 REST 用户管理：创建、删除用户（用于 presence 等用例的临时账号）。
 对应 curl：
-  - 创建: POST {base_url}/users, body [{"username":"xxx","password":"1"}, ...]
+  - 创建: POST {base_url}/users, body [{"username":"xxx","password":"<password>"}, ...]
   - 删除: DELETE {base_url}/users/{username}
 """
 from __future__ import annotations
@@ -145,7 +145,7 @@ def update_user_metadata(username: str, form_fields: dict[str, str]) -> dict:
 
 def create_users(users: list[dict[str, str]]) -> dict:
     """
-    批量创建用户。users 如 [{"username": "u1", "password": "1"}, ...]。
+    批量创建用户。users 如 [{"username": "u1", "password": "<password>"}, ...]。
     返回 REST 响应 dict。
     失败时不抛异常，打印错误后返回 {"error": ...}。
     """
@@ -177,7 +177,8 @@ def create_users(users: list[dict[str, str]]) -> dict:
         "Content-Type": "application/json",
         "Authorization": _mask_token(auth),
     }
-    debug_curl = _as_curl(url, "POST", debug_headers, data)
+    debug_body = [{"username": user.get("username"), "password": "***"} for user in users]
+    debug_curl = _as_curl(url, "POST", debug_headers, json.dumps(debug_body).encode("utf-8"))
     try:
         resp = _urlopen(req, timeout=30)
         try:

@@ -212,7 +212,7 @@ async def execute(opts, pytest_args, selections):
         raise ValueError("invalid configuration YAML") from None
     bridge_config(template, 1)  # validate before starting a process
     options = sdk_options(app)
-    password = get_sdk_login_password()
+    password = None if opts.check else get_sdk_login_password()
     start = time.monotonic()
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(5)
     root = ROOT / "out/cpp" / run_id

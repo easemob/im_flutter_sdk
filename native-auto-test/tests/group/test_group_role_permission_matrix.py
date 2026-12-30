@@ -2,6 +2,7 @@
 from __future__ import annotations
 from src.tools.case_timing import pause as timing_pause
 from src.tools.case_timing import seconds as timing_seconds
+from src.tools.config import get_sdk_login_password
 
 import pytest
 
@@ -69,7 +70,7 @@ def _switch_user(device, assert_api, *, device_name: str, user_id: str) -> None:
     login = device.call(
         "Client",
         Cmd.login.value,
-        info={"userId": user_id, "pwdOrToken": "1", "isPassword": True},
+        info={"userId": user_id, "pwdOrToken": get_sdk_login_password(), "isPassword": True},
     )
     _assert_call(
         assert_api,

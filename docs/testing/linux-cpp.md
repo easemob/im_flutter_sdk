@@ -73,7 +73,7 @@ make cpp-contract CORE_SOURCE=/path/to/emclient-linux
 - 与 Flutter 一样，压缩由 Core 协商。共享模板的 `0 / COMPRESS_ZLIB` 及 Lite 的 `1 / COMPRESS_NONE` 可读取，其他组合报错。不能用这两个配置项断定每一帧的压缩方式。暂不支持自定义 DataSync 地址。
 - 普通消息和子区返回值分开处理。普通消息的 `isContentReplaced` 只能按无替换的普通场景兼容，不能用于审核替换验收。子区普通收发、任意本机文件路径、附件转发和移动端路径语义不完整。只允许仓库媒体样本。下载和重发的同步响应取本地消息，实际成功与否看 SDK 异步终态。
 - 仅支持本地文本导入、插入、追加和更新。追加与插入都用 Desktop 的本地存储接口。测试扩展使用会话的原生批量已读和清空方法。标准包需要检查消息归属再逐条操作，无法提供数据库事务保证。全局关键词搜索遇到单会话结果可能达到 100 条的截断边界时明确报错。聊天室属性自动删除、部分群字段和服务端回执字段仍需按真实返回核对。
-- 初始登录及共用重登流程使用 `app.sdk.user_login_password`。部分原始用例仍显式传默认密码，需保持对应环境的测试账号配置一致。不要用桥接层改写用例入参或放宽断言。
+- 联网任务从所选 YAML 的 `app.sdk.user_login_password` 读取测试账号密码。账号注册、初次登录、离线重登、群组角色切换和会话恢复使用同一配置，缺失或为空时在建号前报错。错误密码用例单独提供无效凭据。
 - 群邀请 `inviterUser` 和 `addMembers` 分别将 `reason` 和 `welcome` 传给 Desktop 的 `add_group_members`，与 Core 群邀请接口和 Flutter 的 iOS 映射一致。测试包把空成员列表一并交给 Core 处理。群申请通过回调沿用 Flutter iOS 的 `accepter = group.owner`，Core 只给群快照，不能单独证明是哪位管理员审批。
 - 原生方法响应、Flutter 模型回调和消息构建器的字段集合不同。群成员批量通知同时派发对应的逐人通知。多端事件依据 Desktop 枚举映射，不据此认定同账号多端联网已成功。
 - `ackMessageRead`、`ackGroupMessageRead` 和 `markMessageAsRead` 按原移动端约定对本地不存在的消息幂等返回。只在 Core 确认未查到消息时计入 `missingLocalMessages`，不会构造回执。验证真实已读时还要核对发送端的同一条消息 ID 和 `onMessagesRead`。
