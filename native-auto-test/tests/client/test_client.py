@@ -5,8 +5,8 @@ Client 模块 API 用例：init、login、logout、getCurrentUser 等。
 from __future__ import annotations
 from src.tools.case_timing import pause as timing_pause
 from src.tools.case_timing import seconds as timing_seconds
+from src.tools.config import get_sdk_login_password
 
-import json
 import time
 
 import pytest
@@ -86,10 +86,13 @@ def test_login_then_receive_offline_sync_event(device_a, assert_api, user_a):
     resp = device_a.call(
         "Client",
         Cmd.login.value,
-        info={"userId": user_a, "pwdOrToken": "1", "isPassword": True},
+        info={"userId": user_a, "pwdOrToken": get_sdk_login_password(), "isPassword": True},
     )
-    print("登录响应:", json.dumps(resp))
-    assert_api.assert_success(resp)
+    assert_api.assert_response_matches(
+        resp,
+        expected={"manager": "Client", "cmd": Cmd.login.value, "device": "deviceA", "result": user_a},
+        ignore_keys={"sequence"},
+    )
 
     # 4) 启动回调（某些端需要显式调用）
     try:

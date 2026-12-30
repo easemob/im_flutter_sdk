@@ -120,8 +120,8 @@ def get_case_timing_config() -> dict[str, Any]:
 
 
 def get_sdk_login_password() -> str:
-    """Shared by account creation, initial login and offline session recovery."""
-    value = _app().get("sdk", {}).get("user_login_password", "1")
+    """Shared by account creation, login, role switching and session recovery."""
+    value = _sdk().get("user_login_password")
     if type(value) not in (int, str) or not str(value):
         raise ValueError("app.sdk.user_login_password must be a non-empty string or integer")
     return str(value)

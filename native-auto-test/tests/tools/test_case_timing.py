@@ -88,7 +88,8 @@ def test_offline_flow_waits_in_order_and_preserves_events(monkeypatch, configure
     device = Device()
     flow.logout_for_offline(device, assertions, device_name="deviceB", module="group")
     actions.append(("business", "invite"))
-    flow.login_preserving_offline_events(device, assertions, device_name="deviceB", user_id="user", module="group")
+    flow.login_preserving_offline_events(device, assertions, device_name="deviceB", user_id="user", module="group",
+                                         password="timing-fixture")
     # 登出后与重登后的 settle 改为有界等待：探针一次命中即继续，不再消耗预算；
     # 重登前的固定等待保留（无本地只读探针），预算值不变。
     assert actions == [
@@ -129,6 +130,7 @@ def test_offline_login_state_that_never_settles_fails_at_the_bound(monkeypatch, 
             flow.logout_for_offline(Device(), assertions, device_name="deviceB", module="group")
         else:
             flow.login_preserving_offline_events(
-                Device(), assertions, device_name="deviceB", user_id="user", module="group")
+                Device(), assertions, device_name="deviceB", user_id="user", module="group",
+                password="timing-fixture")
     # settle.offline=3、poll.interval=1：预算被完整消耗且不越过上限（login 分支含重登前固定 3s）。
     assert sum(slept) == pytest.approx(3 if stage == "logout" else 6)

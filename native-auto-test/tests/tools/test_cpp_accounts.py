@@ -171,7 +171,8 @@ async def test_sdk_registration_without_rest_never_attempts_rest_deletion(tmp_pa
     assert "private-test-sentinel" not in owned.path.read_text()
 
 
-def test_offline_relogin_uses_the_same_configured_password(tmp_path, monkeypatch):
+@pytest.mark.parametrize("managed", [True, False])
+def test_offline_relogin_uses_the_same_configured_password(tmp_path, monkeypatch, managed):
     from src.test_flow import offline_test_flow as flow
     from src import Cmd
     from src.tools import assertions
@@ -179,7 +180,10 @@ def test_offline_relogin_uses_the_same_configured_password(tmp_path, monkeypatch
     config = tmp_path / "login.yaml"
     config.write_text("app:\n  sdk:\n    user_login_password: fixture-only\n")
     monkeypatch.setenv("IM_TEST_CONFIG", str(config))
-    monkeypatch.setenv("IM_CPP_ACCOUNTS", "managed")
+    if managed:
+        monkeypatch.setenv("IM_CPP_ACCOUNTS", "managed")
+    else:
+        monkeypatch.delenv("IM_CPP_ACCOUNTS", raising=False)
     monkeypatch.setattr(flow, "pause", lambda *args, **kwargs: None)
     calls = []
 
@@ -200,3 +204,79 @@ def test_offline_relogin_uses_the_same_configured_password(tmp_path, monkeypatch
                                          user_id="alice", module="chat")
     flow.restore_user_login(Device(), user_id="alice", module="chat")
     assert [pwd for name, pwd in calls if name == Cmd.login.value] == ["fixture-only"] * 2
+
+
+@pytest.mark.parametrize("module_name", [
+    "tests.client.test_client",
+    "tests.group.test_group_join_application_state_matrix",
+    "tests.group.test_group_owner_removal_matrix",
+    "tests.group.test_group_role_permission_matrix",
+    "tests.group.test_group_style_membership_matrix",
+])
+def test_case_relogin_uses_environment_password(tmp_path, monkeypatch, module_name):
+    from importlib import import_module
+    from src import Cmd
+    from src.tools import assertions
+
+    config = tmp_path / "platform.yaml"
+    config.write_text('app:\n  sdk:\n    user_login_password: "007-fixture"\n')
+    monkeypatch.setenv("IM_TEST_CONFIG", str(config))
+    monkeypatch.setenv("IM_CPP_ACCOUNTS", "managed")
+    module = import_module(module_name)
+    monkeypatch.setattr(module, "timing_pause", lambda *args, **kwargs: None)
+    logins = []
+
+    class Device:
+        def call(self, manager, cmd, info):
+            if cmd == Cmd.login.value:
+                logins.append(info)
+            result = {Cmd.logout.value: True, Cmd.login.value: "alice", Cmd.startCallback.value: None}
+            return dict(manager=manager, cmd=cmd, device="deviceA", result=result[cmd])
+
+        def drain_events(self):
+            pass
+
+        def receive_message(self, timeout):
+            return dict(type="event", eventType=Cmd.onOfflineMessageSyncStart.value, data={})
+
+    if module_name == "tests.client.test_client":
+        monkeypatch.setattr(module, "timing_seconds", lambda key, **kwargs: 0 if key == "step.interval" else 1)
+        module.test_login_then_receive_offline_sync_event(Device(), assertions, "alice")
+    else:
+        module._switch_user(Device(), assertions, device_name="deviceA", user_id="alice")
+    assert logins == [dict(userId="alice", pwdOrToken="007-fixture", isPassword=True)]
+
+
+def test_missing_login_password_has_no_implicit_default(tmp_path, monkeypatch):
+    from src.tools.config import get_sdk_login_password
+
+    config = tmp_path / "missing.yaml"
+    config.write_text("app:\n  sdk: {}\n")
+    monkeypatch.setenv("IM_TEST_CONFIG", str(config))
+    with pytest.raises(ValueError, match=r"app\.sdk\.user_login_password"):
+        get_sdk_login_password()
+
+
+def test_create_users_cli_uses_config_and_omits_password_from_error_log(tmp_path, monkeypatch, capsys):
+    import sys
+    from urllib.error import URLError
+    from scripts import create_users
+    from src.rest_api import user_api
+
+    config = tmp_path / "accounts.yaml"
+    config.write_text("app:\n  sdk:\n    user_login_password: 90210\n")
+    monkeypatch.setenv("IM_TEST_CONFIG", str(config))
+    monkeypatch.setattr(sys, "argv", ["create_users.py", "--user", "alice"])
+    monkeypatch.setattr(user_api, "get_rest_base_url", lambda: "https://fixture.invalid")
+    monkeypatch.setattr(user_api, "authorization_header", lambda: "fixture")
+    requests = []
+
+    def unavailable(req, timeout):
+        requests.append(json.loads(req.data))
+        raise URLError("offline")
+
+    monkeypatch.setattr(user_api, "_urlopen", unavailable)
+    create_users.main()
+    assert requests == [[{"username": "alice", "password": "90210"}]]
+    captured = capsys.readouterr()
+    assert "90210" not in captured.err + captured.out

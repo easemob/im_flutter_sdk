@@ -4,8 +4,6 @@
 """
 from __future__ import annotations
 
-import os
-
 from src import Cmd
 from src.tools.config import get_sdk_login_password
 from src.tools.case_timing import pause, seconds, wait_until
@@ -14,7 +12,7 @@ from src.tools.case_timing import pause, seconds, wait_until
 def _session_password(explicit: str | None) -> str:
     if explicit is not None:
         return explicit
-    return get_sdk_login_password() if os.environ.get("IM_CPP_ACCOUNTS") else "1"
+    return get_sdk_login_password()
 
 
 def _current_user(device):

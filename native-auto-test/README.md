@@ -71,6 +71,7 @@ bash scripts/run.sh --config config/config.yaml --lanes 2 --retries 1 --no-open 
 - 传入 `--sample-memory` 后，控制器每 4 秒读取同一批 SDK 进程的 PSS 和 RSS。汇总在 `run.json` 的 `memory`，分进程样本在 `memory.jsonl`，单位 KiB。PSS 分摊共享内存。采样最大值可能低于实际峰值。Python、系统及虚拟机额外开销另算。
 - `run.json` 的 `testSupport` 标明是否开启测试扩展，`offline` 标明是否离线。每个设备的 `eventCounts` 统计实际收到的回调，`missingLocalMessages` 记录本地未找到消息时的幂等处理次数。退出聊天室和下载群共享文件的同步响应只表示已受理，核对 `nativeCompletionCodes` 中的实际完成码，详情见[验收说明](../docs/testing/linux-cpp.md)。
 - 含 REST 凭据时，仅清理本次确认创建的账号。显式 `KEEP_TEST_USERS=1` 可保留。缺少 REST 凭据时，改用 SDK 开放注册，注册的账号需要另行清理。被中断后检查 `lane*.accounts.json` 的 `owned` 列表。不要把私有配置、SDK 日志或报告加入版本库。
+- 联网任务必须在环境 YAML 的 `app.sdk.user_login_password` 中配置测试账号密码。注册、初次登录、切换用户、重登及失败重跑共用该值。数字开头或含前导零的密码请用引号包住。仅收集用例或执行 `--check` 无需密码。
 - 配置优先级为 `--config`、`IM_TEST_CONFIG`、`config/config.yaml`。连接超时取自 `--bridge-config`、`IM_BRIDGE_CONFIG` 或 `config/bridge.yaml`，地址和 topic 由执行器生成。
 - `app.sdk.enable_auto_sync_contacts` 默认关闭，和移动测试应用一致。需要验证登录时的 `onFriendStartSync` 和 `onFriendSyncFinished` 时，单独打开并在报告注明。启动时会核对该设置。
 - 两个 MSYNC 主机都空时，SDK 通过 DNS 发现服务，按下发策略选择连接。两个端口也要留空，`sdk.rest_host` 可留空或与 `server.base_url` 一致。此模式下 `msync.use_ssl=1` 需要配套 QA 构建，握手会校验 `dnsTls`。填了主机时按 `protocol` 使用单一 TCP 或 WebSocket 地址，TLS 取 `msync.use_ssl`，SDK REST 取 `sdk.rest_host` 或 `server.base_url`。REST 地址须带协议且不含路径。
