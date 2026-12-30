@@ -1,6 +1,6 @@
 """Semantic budgets (seconds), independent of case/file names.
 
-See docs/case-timing-inventory.md for purposes and override examples.
+See docs/testing/case-timing-inventory.md for purposes and override examples.
 Receive floors are algorithmic constants, not environment configuration.
 """
 

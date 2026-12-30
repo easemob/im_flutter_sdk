@@ -1,0 +1,4 @@
+interface:
+  display_name: IM REST Users
+  short_description: Manage authorized temporary IM test accounts.
+  default_prompt: Use $im-rest-users to verify the target environment and manage only the specified test users.

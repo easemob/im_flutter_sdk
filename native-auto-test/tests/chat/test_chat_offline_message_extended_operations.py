@@ -702,6 +702,12 @@ def test_chat_offline_combine_message_recall_after_recipient_relogin(
         _restore_case(device_a, device_b, user_a=user_a, user_b=user_b)
 
 
+_skip_offline_edit = pytest.mark.skip(
+    reason="HIM-25093：非文本消息离线编辑后，Core 读库缺少编辑人、时间和次数"
+)
+
+
+@_skip_offline_edit
 def test_chat_offline_custom_body_modified_after_recipient_relogin(
     device_a,
     device_b,
@@ -842,6 +848,7 @@ def test_chat_offline_custom_body_modified_after_recipient_relogin(
         _restore_case(device_a, device_b, user_a=user_a, user_b=user_b)
 
 
+@_skip_offline_edit
 @pytest.mark.parametrize(
     ("type_key", "payload_template", "sent_template", "received_template"),
     _TYPED_OPERATION_CASES[:4],

@@ -1,0 +1,17 @@
+set(host_sources
+  "${CMAKE_CURRENT_LIST_DIR}/main.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/extension.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/client.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/chat.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/profile.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/message.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/conversation.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/group.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/chatroom.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/chat_events.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/thread.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/push.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/message_actions.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/local_store.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/devices.cpp"
+)

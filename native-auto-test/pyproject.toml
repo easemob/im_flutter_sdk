@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "flutter-sdk-api-test"
 version = "0.1.0"
-description = "Pytest automation test cases for Flutter IM SDK API via WebSocket"
+description = "Flutter IM business cases with a Linux C++ Desktop SDK test runner"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
     "pytest-html>=3.2",
-    "websockets>=11.0",
+    "websockets>=11.0,<17.0",
     "pyyaml>=6.0",
 ]
 

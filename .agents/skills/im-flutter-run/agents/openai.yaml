@@ -1,0 +1,4 @@
+interface:
+  display_name: IM Linux C++ Run
+  short_description: Run IM pytest cases on Linux C++ pairs with Allure.
+  default_prompt: Use $im-flutter-run to collect the selected cases, verify the Linux C++ host and run only the authorized scope. Report outcomes and evidence.

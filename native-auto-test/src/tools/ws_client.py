@@ -1,5 +1,5 @@
 """
-WebSocket 客户端：连接与 Flutter demo 相同的 WS 服务，按 topic 收发请求/响应。
+WebSocket 客户端：连接本组 C++ 执行端的本机桥接服务，按 topic 收发请求/响应。
 请求格式与 Flutter 端一致：manager, cmd, info, id/sequence，可选 type/objId/device。
 支持两种模式：1) 请求/响应 request()；2) 纯接收主动下发的消息 MessageListener。
 """
@@ -30,10 +30,9 @@ from .case_timing_defaults import DRAIN_IDLE_SECONDS
 import os
 
 class _WSFlags:
-    def __init__(self, dump: bool = False, relax: bool = False, sniff_seconds: int = 15):
+    def __init__(self, dump: bool = False, relax: bool = False):
         self.dump_events = dump
         self.relax_event_match = relax
-        self.sniff_seconds = sniff_seconds
 
 def _get_debug_flags() -> "_WSFlags":
     try:
@@ -41,18 +40,29 @@ def _get_debug_flags() -> "_WSFlags":
         dbg = get_ws_debug()
         dump = bool(int(os.getenv("WS_DEBUG", "0"))) or bool(dbg.get("dump_events", False))
         relax = bool(int(os.getenv("WS_RELAX", "0"))) or bool(dbg.get("relax_event_match", False))
-        sniff_seconds = int(dbg.get("sniff_seconds", 15))
-        return _WSFlags(dump, relax, sniff_seconds)
+        return _WSFlags(dump, relax)
     except Exception:
         dump = bool(int(os.getenv("WS_DEBUG", "0")))
         relax = bool(int(os.getenv("WS_RELAX", "0")))
-        return _WSFlags(dump, relax, 15)
+        return _WSFlags(dump, relax)
 
 
 def _build_ws_url(topic: str | None = None, device: str | None = None) -> str:
     t = topic or get_topic(device)
     base = get_ws_base_url().rstrip("/")
     return f"{base}?topic={urllib.parse.quote(t)}"
+
+
+_adapter_errors: set[str] = set()
+
+
+def _checked_response(msg):
+    if msg.get("bridgeError"):
+        if os.getenv("IM_CPP_ACCOUNTS"):
+            _adapter_errors.add(f"{msg.get('manager')}.{msg.get('cmd')}")
+        raise RuntimeError(f"Desktop bridge: {msg.get('manager')}.{msg.get('cmd')} "
+                           f"{(msg.get('error') or {}).get('description', '')}")
+    return msg
 
 
 def _is_response_message(msg: dict[str, Any], request_id: Any, request_sequence: Any) -> bool:
@@ -124,7 +134,7 @@ async def _request_async(
                 ) from None
             data = json.loads(raw)
             if _is_response_message(data, request_id, sequence):
-                return data
+                return _checked_response(data)
             # 其他消息（如事件）可在此记录或忽略，继续等响应
             continue
 
@@ -184,7 +194,7 @@ async def _request_and_wait_event_async(
                 ) from None
             data = json.loads(raw)
             if _is_response_message(data, request_id, sequence):
-                response = data
+                response = _checked_response(data)
                 break
         while event_msg is None:
             try:
@@ -589,7 +599,7 @@ class DeviceConnection:
             raise TimeoutError(f"Wait response timeout (cmd={cmd}, id={request_key}, sequence={seq})") from None
         if not out:
             raise RuntimeError("Connection closed")
-        return out
+        return _checked_response(out)
 
     def receive_message(
         self,

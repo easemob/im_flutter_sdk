@@ -4,8 +4,17 @@
 """
 from __future__ import annotations
 
+import os
+
 from src import Cmd
+from src.tools.config import get_sdk_login_password
 from src.tools.case_timing import pause, seconds, wait_until
+
+
+def _session_password(explicit: str | None) -> str:
+    if explicit is not None:
+        return explicit
+    return get_sdk_login_password() if os.environ.get("IM_CPP_ACCOUNTS") else "1"
 
 
 def _current_user(device):
@@ -58,7 +67,7 @@ def login_preserving_offline_events(
     device_name: str,
     user_id: str,
     module: str,
-    password: str = "1",
+    password: str | None = None,
 ) -> None:
     """登录并启动回调；登录后的离线事件必须留在队列中供 case 断言。"""
     # 重登前保留固定等待：等的是服务端把对端离线期操作落库，本地没有只读探针。
@@ -68,7 +77,7 @@ def login_preserving_offline_events(
         Cmd.login.value,
         info={
             "userId": user_id,
-            "pwdOrToken": password,
+            "pwdOrToken": _session_password(password),
             "isPassword": True,
         },
     )
@@ -95,7 +104,7 @@ def login_preserving_offline_events(
     )
 
 
-def restore_user_login(device, *, user_id: str, module: str, password: str = "1") -> None:
+def restore_user_login(device, *, user_id: str, module: str, password: str | None = None) -> None:
     """供 finally 使用：尽力恢复指定用户登录，不覆盖 case 的原始异常。"""
     try:
         current_response = device.call("Client", Cmd.getCurrentUser.value, info={})
@@ -115,7 +124,7 @@ def restore_user_login(device, *, user_id: str, module: str, password: str = "1"
                 Cmd.login.value,
                 info={
                     "userId": user_id,
-                    "pwdOrToken": password,
+                    "pwdOrToken": _session_password(password),
                     "isPassword": True,
                 },
             )

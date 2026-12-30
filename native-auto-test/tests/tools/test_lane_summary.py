@@ -9,7 +9,7 @@ import sys
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SUMMARY = ROOT / 'skills/im-flutter-run/scripts/summarize_lanes.py'
+SUMMARY = ROOT / 'scripts/summarize_lanes.py'
 
 
 def summary(directory, lanes):

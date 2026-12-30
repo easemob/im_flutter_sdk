@@ -4,14 +4,14 @@
 
 - 环境文件（``app:`` schema，与 im-test-hub 一致）：
   ``app.appkey`` / ``app.server.*`` / ``app.sdk.*`` / ``app.datasync.*``。
-- 桥接文件：``websocket`` / ``topics``，只描述本机 relay 连接信息。
+- 桥接文件：``websocket`` / ``topics``，描述本机 C++ 桥接连接信息。
 
 文件选择优先级：
 
 - 环境：``IM_TEST_CONFIG`` > ``<repo>/config/config.yaml``
 - 桥接：``IM_BRIDGE_CONFIG`` > ``<repo>/config/bridge.yaml``
 
-三者都不存在时直接抛 ``RuntimeError``，不再回退到根目录旧 ``config.yaml``。
+所需配置文件不存在时直接抛 ``RuntimeError``，不再回退到根目录旧 ``config.yaml``。
 """
 from __future__ import annotations
 
@@ -117,6 +117,14 @@ def get_case_timing_config() -> dict[str, Any]:
     if not isinstance(timing, dict):
         raise ValueError("app.case_timing must be a mapping")
     return timing
+
+
+def get_sdk_login_password() -> str:
+    """Shared by account creation, initial login and offline session recovery."""
+    value = _app().get("sdk", {}).get("user_login_password", "1")
+    if type(value) not in (int, str) or not str(value):
+        raise ValueError("app.sdk.user_login_password must be a non-empty string or integer")
+    return str(value)
 
 
 def get_appkey() -> str:
