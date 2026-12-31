@@ -194,23 +194,24 @@ def _wait_messages_by_ids(
 def _wait_recall_event(receiver, target_msg_id: str, *, timeout: float | None = None) -> dict[str, Any]:
     timeout = timing_seconds("timeout.event", module="chat") if timeout is None else timeout
     deadline = time.monotonic() + timeout
+    poll = timing_seconds("poll.receive", module="chat")
+    # A native recall may contain only the ID, leaving the messages array empty.
+    callbacks = (
+        (Cmd.onMessagesRecalledInfo.value, "infos", "recallMsgId"),
+        (Cmd.onMessagesRecalled.value, "messages", "msgId"),
+    )
     while time.monotonic() < deadline:
-        evt = receiver.receive_message(
-            match_event_type=Cmd.onMessagesRecalled.value,
-            timeout=min(timing_seconds("poll.receive", module="chat"), max(RECEIVE_TIMEOUT_FLOOR, deadline - time.monotonic())),
-        )
-        if not evt:
-            continue
-        data = evt.get("data") or {}
-        for key in ("messages", "info"):
-            items = data.get(key) or []
-            for item in items:
-                if not isinstance(item, dict):
-                    continue
-                mid = str(item.get("msgId") or (item.get("recallMessage") or {}).get("msgId") or "")
-                if mid == target_msg_id:
+        for event_type, key, id_field in callbacks:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            evt = receiver.receive_message(match_event_type=event_type, timeout=min(poll, remaining / 2))
+            if not evt or evt.get("type") != "event" or evt.get("eventType") != event_type:
+                continue
+            for item in (evt.get("data") or {}).get(key) or []:
+                if isinstance(item, dict) and str(item.get(id_field) or "") == target_msg_id:
                     return evt
-    raise AssertionError(f"等待 onMessagesRecalled 超时: msgId={target_msg_id}")
+    raise AssertionError(f"等待 onMessagesRecalled 或 onMessagesRecalledInfo 超时: msgId={target_msg_id}")
 
 
 def _logout_device(device, device_name: str) -> None:

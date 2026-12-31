@@ -1,5 +1,9 @@
 # Chat 模块 Cases 总记录（按 API）
 
+## 网关压缩专项 B-2
+
+B-2 每轮在原超时内校验成员端的撤回事件。原消息可用时匹配 `onMessagesRecalled.messages[].msgId`，仅有撤回 ID 时匹配 `onMessagesRecalledInfo.infos[].recallMsgId`。连续 5 轮均须匹配本轮消息 ID，发送端撤回成功不能替代接收端事件。
+
 ## 已删除的 skip / xfail 用例（当前状态）
 
 按用户要求删除 15 个整函数及 1 个单独参数项，不是移除标记恢复执行。下列场景不再计入当前覆盖；后文旧批次实测统计仅为历史记录，不代表这些用例仍存在。运行时条件 skip 以及工具层报告回归保留。

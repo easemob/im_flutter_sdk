@@ -1,5 +1,9 @@
 # Chat 模块 Cases 暂缓清单（按 API）
 
+## 网关压缩专项 B-2
+
+NGI 的 B-2 超时待真实环境复测。离线已覆盖仅含撤回 ID 的回调和错误 ID 拒绝路径，历史报告缺少接收端原始撤回事件，无法据此确认历史超时原因。
+
 ## fetchReactionDetailBatch 前置条件与稳定性
 
 - [批量详情用例](CASES_RECORD.zh.md) 在 NGI 重试后全部通过。两次全量运行中，`test_batch_limit_one_vs_first_page[single]` 首轮均在消息准备阶段等待 `onMessagesDelivered` 超时。保留送达断言，超时原因待排查。
