@@ -1,53 +1,64 @@
 --- a/desktop/CMakeLists.txt
 +++ b/desktop/CMakeLists.txt
-@@ -28,4 +28,5 @@
+@@ -27,6 +27,7 @@
+ # The Desktop encryption implementation uses the bundled OpenSSL API on all targets.
  add_library(emclient_core OBJECT ${core_sources} ${platform_sources} platform/emencryptutils_openssl.cpp)
  add_library(emclient_wrapper OBJECT ${EMCLIENT_SDK_SOURCES})
 +target_sources(emclient_wrapper PRIVATE sdk/src/test_support.cpp)
  add_library(desktop_config INTERFACE)
  target_include_directories(desktop_config INTERFACE
-@@ -59,5 +60,5 @@
+     sdk/include "${repo}/include" "${repo}/internal/include" "${repo}/protocol"
+@@ -58,7 +59,7 @@
+     target_link_options(emclient_sdk INTERFACE "$<$<LINK_LANG_AND_ID:CXX,Clang>:-stdlib=${platform_runtime}>")
  endif()
  target_include_directories(emclient_sdk INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/sdk/include> $<INSTALL_INTERFACE:include>)
 -set_target_properties(emclient_sdk PROPERTIES EXPORT_NAME SDK INSTALL_RPATH "${sdk_rpath}"
 +set_target_properties(emclient_sdk PROPERTIES EXPORT_NAME SDK OUTPUT_NAME emclient_qa_sdk INSTALL_RPATH "${sdk_rpath}"
      LINK_DEPENDS "${export_list}")
  install(TARGETS emclient_sdk EXPORT EMClientConfig LIBRARY DESTINATION lib)
-@@ -67,5 +68,5 @@
+ install(EXPORT EMClientConfig FILE "${sdk_export_file}" NAMESPACE EMClient:: DESTINATION lib/cmake/EMClient)
+@@ -66,7 +67,7 @@
+ 
  include(CTest)
  if(BUILD_TESTING)
 -    foreach(test image_paths log_shutdown crypto_test endpoint send_ack thread_manager)
 +    foreach(test image_paths log_shutdown crypto_test endpoint send_ack thread_manager mobile_conversion)
          add_executable(${test} tests/${test}.cpp $<TARGET_OBJECTS:emclient_core> $<TARGET_OBJECTS:emclient_wrapper>)
          target_link_libraries(${test} PRIVATE desktop_config desktop_runtime)
+         target_include_directories(${test} PRIVATE sdk/src)
 --- a/desktop/cmake/linux.exports
 +++ b/desktop/cmake/linux.exports
-@@ -1,4 +1,5 @@
+@@ -1,5 +1,6 @@
  {
      global:
 +        _ZN8emclient11TestSupport*;
          _ZN8emclient6Client*;
          _ZN8emclient11ChatManager*;
+         _ZN8emclient13ThreadManager*;
 --- a/desktop/sdk/include/emclient/chatroom.h
 +++ b/desktop/sdk/include/emclient/chatroom.h
-@@ -38,4 +38,7 @@
+@@ -37,6 +37,9 @@
+     std::uint64_t created_ms = 0;
      /// \~chinese 本人禁言到期毫秒，保留原始哨兵值。 \~english Mute expiry in Unix ms; Core sentinels preserved.
      std::int64_t mute_until_ms = -1;
 +    std::vector<std::string> members{}, admins{}, bans{}, mutes{};
 +    std::string announcement{};
 +    bool in_whitelist = false;
  };
-
-@@ -51,5 +54,5 @@
-
+ 
+ // Options for creating a chatroom. The creator is the owner and is removed from members by Core if listed.
+@@ -50,6 +53,6 @@
+ };
+ 
  // One page of chatrooms.
 -using ChatroomPage = EMCursorTemplate<Chatroom>;
 +struct ChatroomPage : EMCursorTemplate<Chatroom> { int count = 0; };
-
+ 
  } // namespace emclient
 --- a/desktop/sdk/include/emclient/chatroom_manager.h
 +++ b/desktop/sdk/include/emclient/chatroom_manager.h
-@@ -10,4 +10,10 @@
+@@ -9,6 +9,12 @@
+ class EMCLIENT_API ChatroomListener {
  public:
      virtual ~ChatroomListener() = default;
 +    virtual void on_chatroom_left_with_name(const std::string& id, const std::string&, ChatroomLeaveReason reason) {
@@ -58,25 +69,31 @@
 +    }
      // Chatroom lifecycle, membership, moderation, announcements, and metadata notifications.
      // A specification snapshot records the callback state. Use fetch_chatroom for a fresh server query.
+     virtual void on_chatroom_left(const std::string& /*chatroom_id*/, ChatroomLeaveReason /*reason*/) {}
 --- a/desktop/sdk/include/emclient/client.h
 +++ b/desktop/sdk/include/emclient/client.h
-@@ -206,4 +206,5 @@
+@@ -205,6 +205,7 @@
+     friend class TranslationManager;
      friend class SilentModeManager;
      friend class ThreadManager;
 +    friend class TestSupport;
-
+ 
      // Manager operations are implemented in sdk/src/managers/*.cpp and reach the implementation through client_.
+     struct Impl;
 --- a/desktop/sdk/include/emclient/group.h
 +++ b/desktop/sdk/include/emclient/group.h
-@@ -57,4 +57,5 @@
+@@ -56,6 +56,7 @@
+     std::vector<std::string> members{};
      std::vector<std::string> admins{};
      std::vector<GroupMute> mutes{};
 +    std::vector<std::string> bans{};
  };
-
+ 
+ struct GroupCreateOptions {
 --- a/desktop/sdk/include/emclient/group_manager.h
 +++ b/desktop/sdk/include/emclient/group_manager.h
-@@ -10,4 +10,14 @@
+@@ -9,6 +9,16 @@
+ class EMCLIENT_API GroupListener {
  public:
      virtual ~GroupListener() = default;
 +    virtual void on_group_left_with_name(const std::string& id, const std::string&, GroupLeaveReason reason) {
@@ -91,15 +108,19 @@
 +    }
      // Group invitations, membership, roles, mutes, announcements, files, and member attributes.
      // A specification snapshot records the callback state. Use fetch_group for a fresh server query.
-@@ -72,4 +82,5 @@
-
+     virtual void on_group_invitation_received(const std::string& /*group_id*/, const std::string& /*group_name*/,
+@@ -71,6 +81,7 @@
+     void get_groups(GroupListCallback callback);
+ 
      void fetch_groups_from_server(GroupListCallback callback);
 +    void fetch_groups_page(int page, int size, bool count, bool role, GroupListCallback callback);
-
+ 
      // Public groups in the app, by cursor (empty cursor starts at the first page) or by 1-based page number.
+     // Page size must be at least 1; page number must be at least 1. Results are fetched from the server.
 --- a/desktop/sdk/include/emclient/message.h
 +++ b/desktop/sdk/include/emclient/message.h
-@@ -129,4 +129,10 @@
+@@ -128,6 +128,14 @@
+     std::string body_operator_id{};
      std::uint64_t body_operation_time_ms = 0;
      std::uint64_t body_operation_count = 0;
 +    std::optional<std::string> webhook_environment;
@@ -108,39 +129,52 @@
 +    std::string raw_sender_for_test{};
 +    // Reproduce EMMessage.toJson input only on the typed mobile builder path.
 +    bool flutter_builder = false;
-
++    // Test build only. Enable sending/reading thread messages.
++    bool is_thread = false;
+ 
      /// \~chinese 消息快照的置顶状态；发送、插入、更新均不接受调用方改写置顶字段。
+     /// \~english Pin state in this snapshot. Sending, inserting or updating cannot set pin metadata.
 --- a/desktop/sdk/include/emclient/types.h
 +++ b/desktop/sdk/include/emclient/types.h
-@@ -240,4 +240,6 @@
+@@ -239,6 +239,10 @@
+     /// \~chinese 断连通知宽限秒数。默认 10，非正数关闭延迟通知。
      /// \~english Disconnect grace period in seconds. Non-positive values disable the delay.
      int disconnect_notify_threshold = 10;
 +    // Test build only. Set Core's TLS preference while keeping DNS discovery enabled.
 +    bool dns_tls = false;
++    // Test build only. Optional OS override (-1 keeps Core default OS_LINUX).
++    int os_type = -1;
  };
-
+ 
+ // Returns an application-scoped data directory for the current user, to pass as Config::data_directory:
 --- a/desktop/sdk/src/backend.h
 +++ b/desktop/sdk/src/backend.h
-@@ -1,5 +1,5 @@
+@@ -1,6 +1,6 @@
  #pragma once
-
+ 
 -#include <emclient/client.h>
 +#include <emclient/test_support.h>
  #include <map>
  #include <memory>
-@@ -83,4 +83,5 @@
+ #include <string>
+@@ -82,6 +82,7 @@
+     };
      Kind kind = Kind::left;
      std::string chatroom_id{};
 +    std::string subject{};
      std::string username{};
      std::string actor{};
-@@ -116,4 +117,5 @@
+     std::vector<std::string> usernames{};
+@@ -115,6 +116,7 @@
+ // Internal event sinks handed to the Core adapter. Not part of the public SDK API:
  // the public surface delivers these events through listener interfaces (managers.h).
  struct Callbacks {
 +    std::function<void(TestEvent)> test_event{};
      // A disconnected event with not_logged_in means the session ended (for
      // example, expired token or login on another device). native_code retains
-@@ -157,4 +159,14 @@
+     // the Core reason. LoginExtensionInfo carries device_name/extension for
+@@ -156,6 +158,16 @@
+ class Backend {
  public:
      virtual ~Backend() = default;
 +    virtual Error fetch_groups_page(int, int, bool, bool, std::vector<Group>&) {
@@ -155,59 +189,75 @@
 +    }
      virtual Error initialize(const Config&, Callbacks) = 0;
      virtual Error login(const std::string&, const std::string&, bool token) = 0;
+     virtual Error logout() = 0;
 --- a/desktop/sdk/src/client.cpp
 +++ b/desktop/sdk/src/client.cpp
-@@ -100,5 +100,5 @@
+@@ -99,7 +99,7 @@
+     Error invalid;
      if (username.empty() || password.empty() || resource.empty())
          invalid = failure(ErrorCode::invalid_argument, "Username, password and device resource are required");
 -    return impl_->queued_operation(false, std::move(invalid),
 +    return impl_->queued_operation(is_logged_in(), std::move(invalid),
          [username = std::move(username), password = std::move(password), resource = std::move(resource)](
              detail::Backend& backend) {
-@@ -110,5 +110,5 @@
+             return backend.kick_device(username, password, resource);
+@@ -109,7 +109,7 @@
+     Error invalid;
      if (username.empty() || password.empty())
          invalid = failure(ErrorCode::invalid_argument, "Username and password are required");
 -    return impl_->queued_operation(false, std::move(invalid),
 +    return impl_->queued_operation(is_logged_in(), std::move(invalid),
          [username = std::move(username), password = std::move(password)](detail::Backend& backend) {
              return backend.kick_all_devices(username, password);
-@@ -120,5 +120,5 @@
+         }, std::move(callback));
+@@ -119,7 +119,7 @@
+     Error invalid;
      if (username.empty() || token.empty() || resource.empty())
          invalid = failure(ErrorCode::invalid_argument, "Username, token and device resource are required");
 -    return impl_->queued_operation(false, std::move(invalid),
 +    return impl_->queued_operation(is_logged_in(), std::move(invalid),
          [username = std::move(username), token = std::move(token), resource = std::move(resource)](
              detail::Backend& backend) {
-@@ -130,5 +130,5 @@
+             return backend.kick_device_with_token(username, token, resource);
+@@ -129,7 +129,7 @@
+     Error invalid;
      if (username.empty() || token.empty())
          invalid = failure(ErrorCode::invalid_argument, "Username and token are required");
 -    return impl_->queued_operation(false, std::move(invalid),
 +    return impl_->queued_operation(is_logged_in(), std::move(invalid),
          [username = std::move(username), token = std::move(token)](detail::Backend& backend) {
              return backend.kick_all_devices_with_token(username, token);
-@@ -260,5 +260,5 @@
+         }, std::move(callback));
+@@ -259,7 +259,7 @@
+     if (username.empty() || password.empty())
          invalid = failure(ErrorCode::invalid_argument, "Username and password are required");
      auto devices = std::make_shared<std::vector<DeviceInfo>>();
 -    return impl_->queued_operation(false, std::move(invalid),
 +    return impl_->queued_operation(is_logged_in(), std::move(invalid),
          [username = std::move(username), password = std::move(password), devices](detail::Backend& backend) {
              return backend.get_logged_in_devices(username, password, *devices);
-@@ -275,5 +275,5 @@
+         },
+@@ -274,7 +274,7 @@
+     if (username.empty() || token.empty())
          invalid = failure(ErrorCode::invalid_argument, "Username and token are required");
      auto devices = std::make_shared<std::vector<DeviceInfo>>();
 -    return impl_->queued_operation(false, std::move(invalid),
 +    return impl_->queued_operation(is_logged_in(), std::move(invalid),
          [username = std::move(username), token = std::move(token), devices](detail::Backend& backend) {
              return backend.get_logged_in_devices_with_token(username, token, *devices);
+         },
 --- a/desktop/sdk/src/client_internal.h
 +++ b/desktop/sdk/src/client_internal.h
-@@ -126,4 +126,5 @@
+@@ -125,6 +125,7 @@
+ 
  // Registered listeners, grouped by interface. Guarded by Impl::mutex.
  struct Listeners {
 +    std::map<std::uint64_t, TestListener*> test;
      std::vector<ConnectionListener*> connection;
      std::vector<MultiDeviceListener*> multi_device;
-@@ -176,7 +177,7 @@
+     std::vector<ChatListener*> chat;
+@@ -175,9 +176,9 @@
+     case K::invite_accepted: l.on_group_invitation_accepted(e.group_id, e.username); break;
      case K::invite_declined: l.on_group_invitation_declined(e.group_id, e.username, e.text); break;
      case K::invite_auto_accepted: l.on_group_auto_accept_invitation(e.group_id, e.username, e.text); break;
 -    case K::left: l.on_group_left(e.group_id, e.leave_reason); break;
@@ -218,7 +268,9 @@
 +    case K::join_application_accepted: l.on_group_acceptance_with_name(e.group_id, e.group_name, e.actor); break;
      case K::join_application_declined: l.on_group_join_application_declined(e.group_id, e.username, e.actor, e.text); break;
      case K::members_joined: l.on_group_members_joined(e.group_id, e.usernames); break;
-@@ -207,7 +208,7 @@
+     case K::members_left: l.on_group_members_left(e.group_id, e.usernames); break;
+@@ -206,9 +207,9 @@
+ inline void dispatch_chatroom_event(ChatroomListener& l, const detail::ChatroomEvent& e) {
      using K = detail::ChatroomEvent::Kind;
      switch (e.kind) {
 -    case K::left: l.on_chatroom_left(e.chatroom_id, e.leave_reason); break;
@@ -228,13 +280,17 @@
 +    case K::member_left: l.on_chatroom_member_left_with_name(e.chatroom_id, e.subject, e.username); break;
      case K::members_muted: l.on_chatroom_members_muted(e.chatroom_id, e.usernames, e.expire_ms); break;
      case K::members_unmuted: l.on_chatroom_members_unmuted(e.chatroom_id, e.usernames); break;
-@@ -294,4 +295,5 @@
+     case K::all_muted_changed: l.on_chatroom_all_muted_changed(e.chatroom_id, e.flag); break;
+@@ -293,6 +294,7 @@
+     // Thread and profile notices also expire at normal logout admission, unlike queued message operations.
      std::uint64_t thread_session = 0;
      std::uint64_t last_thread_registration = 0;
 +    std::uint64_t last_test_registration = 0;
      std::uint64_t last_profile_registration = 0;
      std::shared_ptr<LoginAttempt> login_attempt;
-@@ -808,4 +810,7 @@
+     // Username of the current session; cleared when the session ends. Guarded by mutex.
+@@ -807,6 +809,9 @@
+                             if (!v.empty()) l.on_reactions_changed(v);
                          });
                      events.thread_event = self->thread_notices();
 +                    events.test_event = self->session_notices<TestListener, TestEvent>(
@@ -242,18 +298,22 @@
 +                        [](TestListener& l, const TestEvent& v) { l.on_test_event(v); });
                      events.multi_device_event = self->notice_to<MultiDeviceListener, detail::MultiDeviceEvent>(
                          &Listeners::multi_device, [](MultiDeviceListener& l, const detail::MultiDeviceEvent& v) {
-@@ -944,5 +949,5 @@
+                             dispatch_multi_device_event(l, v);
+@@ -943,7 +948,7 @@
+         std::lock_guard<std::mutex> lock(mutex);
          if (auto error = admission()) return reject(std::move(callback), std::move(error));
          if (state != State::logged_in) return reject(std::move(callback), failure(ErrorCode::not_logged_in, "Login before sending a message"));
 -        if (auto error = detail::validate_message(message)) return reject(std::move(callback), std::move(error));
 +        if (auto error = detail::validate_message(message, true)) return reject(std::move(callback), std::move(error));
          const auto id = ++next_send;
          const bool wants_ack = static_cast<bool>(accepted);
+         pending_sends.emplace(id, PendingSend{std::move(callback), std::move(accepted)});
 --- a/desktop/sdk/src/core_backend.cpp
 +++ b/desktop/sdk/src/core_backend.cpp
-@@ -512,4 +512,10 @@
+@@ -511,6 +511,12 @@
+ public:
      explicit Listeners(const std::shared_ptr<CallbackGate>& gate) : gate_(gate) {}
-
+ 
 +    void onUpdateGroupAcks() override {
 +        if (auto gate = gate_.lock()) gate->notify([](const Callbacks& c) {
 +            if (c.test_event) c.test_event(TestEvent{TestEvent::group_acks});
@@ -262,7 +322,9 @@
 +
      void onConnect(const std::string&) override
      {
-@@ -569,10 +575,14 @@
+         if (const auto gate = gate_.lock()) gate->connection(ConnectionState::connected, {});
+@@ -568,12 +574,16 @@
+         notices.reserve(list.size());
          for (const auto& item : list) {
              const auto& source = std::get<3>(item);
 -            if (!source || source->isThread()) continue;
@@ -276,19 +338,44 @@
 -                continue;
 +            if (source) {
 +                try {
-+                    notice.message = from_core_message(source);
++                    notice.message = source->isThread() ? from_core_thread_message(source) : from_core_message(source);
 +                } catch (const std::invalid_argument&) {
 +                    continue;
 +                }
              }
              notice.recalled_by = std::get<0>(item);
-@@ -822,4 +832,5 @@
+             notice.message_id = std::get<1>(item);
+@@ -716,9 +726,9 @@
+         std::vector<Message> batch;
+         batch.reserve(messages.size());
+         for (const auto& message : messages) {
+-            if (!message || message->isThread()) continue;
++            if (!message) continue;
+             try {
+-                batch.push_back(from_core_message(message));
++                batch.push_back(message->isThread() ? from_core_thread_message(message) : from_core_message(message));
+             } catch (const std::invalid_argument&) {
+                 continue;
+             }
+@@ -740,7 +750,7 @@
+             if (!message || message->isThread() ||
+                 message->msgDirection() != easemob::EMMessage::RECEIVE) continue;
+             try {
+-                auto value = from_core_message(message);
++                auto value = message->isThread() ? from_core_thread_message(message) : from_core_message(message);
+                 // Preserve the actual callback channel, even for a misrouted command.
+                 batch.push_back(std::move(value));
+             } catch (const std::invalid_argument&) {
+@@ -821,6 +831,7 @@
+     out.message_blocked = source->isMessageBlocked();
      out.disabled = source->isDisabled();
      out.members = source->groupMembers();
 +    out.bans = source->groupBans();
      out.admins = source->groupAdmins();
      out.mutes.clear();
-@@ -874,4 +885,10 @@
+     for (const auto& mute : source->groupMutes()) out.mutes.push_back(GroupMute{mute.first, mute.second});
+@@ -873,6 +884,12 @@
+     result.description = room->chatroomDescription();
      result.owner = room->owner();
      result.member_count = room->chatroomMemberCount();
 +    result.members = room->chatroomMembers();
@@ -299,13 +386,17 @@
 +    result.in_whitelist = room->isInWhiteList();
      result.my_role = from_core_role(room->chatroomMemberType());
      result.all_muted = room->chatroomAllMembersMuted();
-@@ -1050,4 +1067,5 @@
+     result.created_ms = room->chatroomCreateTime();
+@@ -1049,6 +1066,7 @@
+         ChatroomEvent e;
          e.kind = kind;
          e.chatroom_id = chatroom_id_of(chatroom);
 +        if (chatroom) e.subject = chatroom->chatroomSubject();
          e.usernames = usernames;
          return e;
-@@ -1083,4 +1101,16 @@
+     }
+@@ -1082,6 +1100,18 @@
+ class ContactEvents final : public easemob::EMContactListener {
  public:
      explicit ContactEvents(const std::shared_ptr<CallbackGate>& gate) : gate_(gate) {}
 +
@@ -320,11 +411,13 @@
 +            if (c.test_event) c.test_event(TestEvent{TestEvent::sync_finished});
 +        });
 +    }
-
+ 
      void onContactAdded(const std::string& username) override { emit(ContactEvent::Kind::added, username, {}); }
-@@ -1590,6 +1620,10 @@
+     void onContactDeleted(const std::string& username) override { emit(ContactEvent::Kind::deleted, username, {}); }
+@@ -1589,8 +1619,12 @@
+         deliver(operation, event);
      }
-
+ 
 -    // Thread multi-device events remain separate from ThreadManager notifications and are not exposed.
 -    void onThreadMultiDevicesEvent(MultiDevicesOperation, const std::string&, const std::vector<std::string>&) override {}
 +    void onThreadMultiDevicesEvent(MultiDevicesOperation op, const std::string& target,
@@ -333,9 +426,11 @@
 +            if (c.test_event) c.test_event(TestEvent{TestEvent::thread, static_cast<int>(op), target, users});
 +        });
 +    }
-
+ 
      void undisturbMultiDevicesEvent(const std::string& data) override
-@@ -1825,4 +1859,8 @@
+     {
+@@ -1824,6 +1858,10 @@
+         GroupEvent e;
          e.kind = kind;
          e.group_id = group_id_of(group);
 +        if (group) {
@@ -344,15 +439,22 @@
 +        }
          e.username = username;
          return e;
-@@ -2081,4 +2119,5 @@
+     }
+@@ -2080,6 +2118,7 @@
+ class CoreBackend final : public Backend {
  public:
      ~CoreBackend() override { close(); }
 +#include "core_operations.inc"
-
+ 
      Error initialize(const Config& config, Callbacks callbacks) override
-@@ -2117,4 +2156,13 @@
+     {
+@@ -2116,6 +2155,18 @@
+         if (config.endpoint && !set_endpoint(*config.endpoint, *configs->privateConfigs())) {
              close();
              return {ErrorCode::invalid_argument, 0, "Invalid direct endpoint"};
++        }
++        if (config.os_type >= 0) {
++            configs->setOs(static_cast<easemob::EMChatConfigs::OSType>(config.os_type));
 +        }
 +        if (config.dns_tls) {
 +            if (config.endpoint) {
@@ -364,19 +466,34 @@
 +            configs->setUsingHttpsOnly(true);
          }
          if (!log_path.empty()) configs->setLogPath(log_path);
-@@ -2200,4 +2248,5 @@
+         configs->setDeviceUuid(device_id);
+@@ -2199,6 +2250,7 @@
+ 
      Error login(const std::string& username, const std::string& secret, bool token) override
      {
 +        inner_.clear();
          if (!core_) return {ErrorCode::not_initialized, 0, "Core is not initialized"};
          gate_->stop_token_watcher();
-@@ -2215,4 +2264,5 @@
+         gate_->token_session.store(token);
+@@ -2214,6 +2266,7 @@
+ 
      Error logout() override
      {
 +        inner_.clear();
          if (!core_) return {ErrorCode::not_initialized, 0, "Core is not initialized"};
          gate_->heartbeat->set_connected(false);
-@@ -2832,7 +2882,12 @@
+         gate_->token_session.store(false);
+@@ -2502,7 +2555,7 @@
+                 }
+             }
+         }
+-        auto initial = from_core_message(message);
++        auto initial = value.is_thread ? from_core_thread_message(message) : from_core_message(message);
+         // Register acceptance before the gate can settle the send (including concurrent session loss).
+         if (accepted) accepted(initial);
+         const auto id = gate_->add(std::move(callback), std::move(initial));
+@@ -2831,9 +2884,14 @@
+         if (!message) return {ErrorCode::invalid_argument, 0, "Message not found"};
          if (message->isThread()) return {ErrorCode::invalid_argument, 0, "Thread messages are not supported"};
          auto error = std::make_shared<easemob::EMError>();
 +        inner_.clear();
@@ -389,7 +506,9 @@
 +        }
          return {};
      }
-@@ -2858,4 +2913,10 @@
+ 
+@@ -2857,6 +2915,12 @@
+ 
      void download_message_attachment(const std::string& message_id, bool thumbnail,
                                       const std::function<void(int)>& progress, SendCallback callback) override
 +    {
@@ -400,14 +519,18 @@
 +                           const std::function<void(int)>& progress, SendCallback callback, bool big, bool inner)
      {
          Message placeholder;
-@@ -2870,5 +2931,5 @@
+         placeholder.id = message_id;
+@@ -2869,7 +2933,7 @@
+         if (!configs || !configs->getTransferAttachments()) {
              return fail({ErrorCode::core_failure, 0, "Attachment transfer is disabled in Core"});
          }
 -        const auto message = core_->getChatManager().getMessage(message_id);
 +        const auto message = inner ? inner_message(message_id) : core_->getChatManager().getMessage(message_id);
          if (!message) return fail({ErrorCode::invalid_argument, 0, "Message not found"});
          if (message->isThread()) return fail({ErrorCode::invalid_argument, 0, "Thread messages are not supported"});
-@@ -2879,5 +2940,11 @@
+         Message original;
+@@ -2878,7 +2942,13 @@
+         } catch (...) {
              return fail({ErrorCode::internal_failure, 0, "Cannot convert the stored message"});
          }
 -        if (!has_downloadable_attachment(original, thumbnail)) {
@@ -420,7 +543,9 @@
 +        if (!video_thumb && !has_downloadable_attachment(original, thumbnail)) {
              return fail({ErrorCode::invalid_argument, 0,
                           thumbnail ? "Message has no downloadable thumbnail" : "Message has no downloadable attachment"});
-@@ -2890,5 +2957,7 @@
+         }
+@@ -2889,7 +2959,9 @@
+         if (!id) return;
          try {
              message->setCallback(std::make_shared<CoreSendCallback>(gate_, id, message, progress));
 -            if (thumbnail) core_->getChatManager().downloadMessageThumbnail(message);
@@ -429,7 +554,9 @@
 +            else if (thumbnail) core_->getChatManager().downloadMessageThumbnail(message);
              else core_->getChatManager().downloadMessageAttachments(message);
          } catch (...) {
-@@ -3071,4 +3140,14 @@
+             gate_->finish(id, {ErrorCode::internal_failure, 0, "Core download threw an exception"});
+@@ -3070,6 +3142,16 @@
+         if (!core_) return {ErrorCode::not_initialized, 0, "Core is not initialized"};
          easemob::EMError error;
          auto list = core_->getGroupManager().allMyGroups(error);
 +        if (auto failure = from_core(error)) return failure;
@@ -444,57 +571,73 @@
 +        const auto list = core_->getGroupManager().fetchAllMyGroupsWithPage(page, size, count, role, error);
          if (auto failure = from_core(error)) return failure;
          out = from_core_groups(list);
-@@ -4279,4 +4358,5 @@
+         return {};
+@@ -4278,6 +4360,7 @@
+         const auto page = core_->getChatroomManager().fetchChatroomsWithPage(page_num, page_size, error);
          if (auto failure = from_core(error)) return failure;
          ChatroomPage converted;
 +        converted.count = page.count();
          for (const auto& item : page.result()) {
              if (const auto room = std::dynamic_pointer_cast<easemob::EMChatroom>(item)) {
-@@ -4664,4 +4744,5 @@
+                 converted.items.push_back(from_core_chatroom(room));
+@@ -4663,6 +4746,7 @@
+ 
      void close() noexcept override
      {
 +        inner_.clear();
          if (gate_) {
              gate_->active.store(false);
+             if (gate_->heartbeat) gate_->heartbeat->stop();
 --- a/desktop/sdk/src/managers/chat_manager.cpp
 +++ b/desktop/sdk/src/managers/chat_manager.cpp
-@@ -125,5 +125,4 @@
+@@ -124,7 +124,6 @@
+ void ChatManager::fetch_conversations(bool pinned_only, std::string cursor, int limit,
                                    ConversationPageCallback callback) {
      Error invalid;
 -    if (limit < 1 || limit > 20) invalid = failure(ErrorCode::invalid_argument, "Conversation page size must be between 1 and 20");
      auto page = std::make_shared<ConversationPage>();
      return client_->impl_->queued_operation(true, std::move(invalid),
-@@ -156,5 +155,5 @@
+         [pinned_only, cursor = std::move(cursor), limit, page](detail::Backend& backend) {
+@@ -155,7 +154,7 @@
+ }
  void ChatManager::delete_conversation_from_server(std::string conversation_id, ChatType type,
                                               bool delete_server_messages, Callback callback) {
 -    auto invalid = require_text(conversation_id, "Conversation ID is required");
 +    auto invalid = Error{};
      return client_->impl_->queued_operation(true, std::move(invalid),
          [conversation_id = std::move(conversation_id), type, delete_server_messages](detail::Backend& backend) {
-@@ -224,5 +223,5 @@
+             return backend.delete_conversation_from_server(conversation_id, type, delete_server_messages);
+@@ -223,7 +222,7 @@
+ }
  void ChatManager::fetch_filtered_message_history(std::string conversation_id, ChatType type, std::string cursor,
                                                   int page_size, HistoryOptions options, MessagePageCallback callback) {
 -    Error invalid = require_text(conversation_id, "Conversation ID is required");
 +    Error invalid = Error{};
      if (!invalid && (page_size < 1 || page_size > 50))
          invalid = failure(ErrorCode::invalid_argument, "History page size must be between 1 and 50");
+     if (!invalid && (type < ChatType::single || type > ChatType::chatroom ||
 --- a/desktop/sdk/src/managers/chatroom_manager.cpp
 +++ b/desktop/sdk/src/managers/chatroom_manager.cpp
-@@ -35,5 +35,5 @@
-
+@@ -34,7 +34,7 @@
+ }
+ 
  void ChatroomManager::leave_chatroom(std::string chatroom_id, Callback callback) {
 -    auto invalid = require_text(chatroom_id, "Chatroom ID is required");
 +    auto invalid = Error{};
      return client_->impl_->queued_operation(true, std::move(invalid),
          [chatroom_id = std::move(chatroom_id)](detail::Backend& b) { return b.leave_chatroom(chatroom_id); },
-@@ -47,5 +47,5 @@
-
+         std::move(callback));
+@@ -46,7 +46,7 @@
+ }
+ 
  void ChatroomManager::get_joined_chatroom(std::string chatroom_id, ChatroomCallback callback) {
 -    auto invalid = require_text(chatroom_id, "Chatroom ID is required");
 +    auto invalid = Error{};
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id)](detail::Backend& b, Chatroom& out) {
-@@ -95,7 +95,4 @@
+             return b.get_joined_chatroom(chatroom_id, out);
+@@ -94,9 +94,6 @@
+ 
  void ChatroomManager::fetch_chatrooms_by_number(int page_num, int page_size, ChatroomPageCallback callback) {
      Error invalid;
 -    if (page_num < 1 || page_size < 1) {
@@ -502,52 +645,68 @@
 -    }
      return client_->impl_->value_operation<ChatroomPage>(std::move(invalid),
          [page_num, page_size](detail::Backend& b, ChatroomPage& out) {
-@@ -107,5 +104,4 @@
+             return b.fetch_chatrooms_by_number(page_num, page_size, out);
+@@ -106,7 +103,6 @@
+ void ChatroomManager::fetch_chatroom_members(std::string chatroom_id, std::string cursor, int page_size,
                                       ChatroomMemberPageCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid && page_size < 1) invalid = failure(ErrorCode::invalid_argument, "Member page size must be at least 1");
      return client_->impl_->value_operation<GroupMemberPage>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), cursor = std::move(cursor), page_size](detail::Backend& b,
-@@ -117,5 +113,4 @@
+                                                                                     GroupMemberPage& out) {
+@@ -116,7 +112,6 @@
+ 
  void ChatroomManager::change_chatroom_subject(std::string chatroom_id, std::string subject, ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_text(subject, "Subject is required");
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), subject = std::move(subject)](detail::Backend& b, Chatroom& out) {
-@@ -166,5 +161,5 @@
+             return b.change_chatroom_subject(chatroom_id, subject, out);
+@@ -165,7 +160,7 @@
+ 
  void ChatroomManager::add_chatroom_metadata(std::string chatroom_id, std::map<std::string, std::string> values, bool forced,
                                      ChatroomMetaFailuresCallback callback) {
 -    Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 +    Error invalid = Error{};
      if (!invalid) invalid = validate_metadata_entries(values);
      // Partial success carries both the outer Error and the rejected keys, so this path does not use value_operation,
-@@ -199,5 +194,5 @@
+     // which discards its output on error.
+@@ -198,7 +193,7 @@
+ 
  void ChatroomManager::fetch_chatroom_metadata(std::string chatroom_id, std::vector<std::string> keys,
                                        StringMapCallback callback) {
 -    auto invalid = require_text(chatroom_id, "Chatroom ID is required");
 +    auto invalid = Error{};
      return client_->impl_->value_operation<std::map<std::string, std::string>>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), keys = std::move(keys)](detail::Backend& b,
-@@ -213,5 +208,5 @@
+                                                                      std::map<std::string, std::string>& out) {
+@@ -212,7 +207,7 @@
+ 
  void ChatroomManager::remove_chatroom_metadata(std::string chatroom_id, std::vector<std::string> keys, bool forced,
                                         ChatroomMetaFailuresCallback callback) {
 -    Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 +    Error invalid = Error{};
      if (!invalid) invalid = validate_metadata_keys(keys);
      auto rejected = std::make_shared<std::map<std::string, Error>>();
-@@ -288,5 +283,4 @@
+     return client_->impl_->queued_operation(true, std::move(invalid),
+@@ -287,7 +282,6 @@
+ void ChatroomManager::mute_chatroom_members(std::string chatroom_id, std::vector<std::string> members,
                                      std::int64_t duration_ms, ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_members(members);
      if (!invalid && duration_ms <= 0) invalid = failure(ErrorCode::invalid_argument, "Mute duration must be positive");
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
-@@ -299,5 +293,4 @@
+         [chatroom_id = std::move(chatroom_id), members = std::move(members), duration_ms](detail::Backend& b, Chatroom& out) {
+@@ -298,7 +292,6 @@
+ void ChatroomManager::unmute_chatroom_members(std::string chatroom_id, std::vector<std::string> members,
                                        ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_members(members);
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), members = std::move(members)](detail::Backend& b, Chatroom& out) {
-@@ -325,7 +318,4 @@
+             return b.unmute_chatroom_members(chatroom_id, members, out);
+@@ -324,9 +317,6 @@
+ void ChatroomManager::fetch_chatroom_mutes(std::string chatroom_id, int page_num, int page_size,
                                     GroupMuteListCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid && (page_num < 1 || page_size < 1)) {
@@ -555,37 +714,49 @@
 -    }
      return client_->impl_->value_operation<std::vector<GroupMute>>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), page_num, page_size](detail::Backend& b, std::vector<GroupMute>& out) {
-@@ -345,5 +335,4 @@
+             return b.fetch_chatroom_mutes(chatroom_id, page_num, page_size, out);
+@@ -344,7 +334,6 @@
+ void ChatroomManager::add_chatroom_whitelist_members(std::string chatroom_id, std::vector<std::string> members,
                                               ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_members(members);
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), members = std::move(members)](detail::Backend& b, Chatroom& out) {
-@@ -355,5 +344,4 @@
+             return b.add_chatroom_whitelist_members(chatroom_id, members, out);
+@@ -354,7 +343,6 @@
+ void ChatroomManager::remove_chatroom_whitelist_members(std::string chatroom_id, std::vector<std::string> members,
                                                  ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_members(members);
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), members = std::move(members)](detail::Backend& b, Chatroom& out) {
-@@ -381,5 +369,4 @@
+             return b.remove_chatroom_whitelist_members(chatroom_id, members, out);
+@@ -380,7 +368,6 @@
+ void ChatroomManager::remove_chatroom_members(std::string chatroom_id, std::vector<std::string> members,
                                        ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_members(members);
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), members = std::move(members)](detail::Backend& b, Chatroom& out) {
-@@ -391,5 +378,4 @@
+             return b.remove_chatroom_members(chatroom_id, members, out);
+@@ -390,7 +377,6 @@
+ void ChatroomManager::block_chatroom_members(std::string chatroom_id, std::vector<std::string> members,
                                       ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_members(members);
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), members = std::move(members)](detail::Backend& b, Chatroom& out) {
-@@ -401,5 +387,4 @@
+             return b.block_chatroom_members(chatroom_id, members, out);
+@@ -400,7 +386,6 @@
+ void ChatroomManager::unblock_chatroom_members(std::string chatroom_id, std::vector<std::string> members,
                                         ChatroomCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid) invalid = require_members(members);
      return client_->impl_->value_operation<Chatroom>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), members = std::move(members)](detail::Backend& b, Chatroom& out) {
-@@ -411,7 +396,4 @@
+             return b.unblock_chatroom_members(chatroom_id, members, out);
+@@ -410,9 +395,6 @@
+ void ChatroomManager::fetch_chatroom_bans(std::string chatroom_id, int page_num, int page_size,
                                    GroupMemberListCallback callback) {
      Error invalid = require_text(chatroom_id, "Chatroom ID is required");
 -    if (!invalid && (page_num < 1 || page_size < 1)) {
@@ -593,9 +764,11 @@
 -    }
      return client_->impl_->value_operation<std::vector<std::string>>(std::move(invalid),
          [chatroom_id = std::move(chatroom_id), page_num, page_size](detail::Backend& b, std::vector<std::string>& out) {
+             return b.fetch_chatroom_bans(chatroom_id, page_num, page_size, out);
 --- a/desktop/sdk/src/managers/contact_manager.cpp
 +++ b/desktop/sdk/src/managers/contact_manager.cpp
-@@ -50,8 +50,7 @@
+@@ -49,10 +49,9 @@
+         });
  }
  void ContactManager::fetch_contacts_page(int limit, std::string cursor, ContactPageCallback callback) {
 -    Error invalid;
@@ -606,7 +779,9 @@
 +    return client_->impl_->queued_operation(true, {},
          [limit, cursor = std::move(cursor), page](detail::Backend& backend) {
              return backend.fetch_contacts_page(limit, cursor, *page);
-@@ -63,6 +62,6 @@
+         },
+@@ -62,8 +61,8 @@
+         });
  }
  void ContactManager::invite_contact(std::string username, std::string reason, Callback callback) {
 -    auto invalid = require_text(username, "Username is required");
@@ -615,9 +790,11 @@
 +    return client_->impl_->queued_operation(true, {},
          [username = std::move(username), reason = std::move(reason)](detail::Backend& backend) {
              return backend.invite_contact(username, reason);
+         }, std::move(callback));
 --- a/desktop/sdk/src/managers/group_manager.cpp
 +++ b/desktop/sdk/src/managers/group_manager.cpp
-@@ -18,7 +18,12 @@
+@@ -17,9 +17,14 @@
+         [](detail::Backend& b, std::vector<Group>& out) { return b.fetch_groups_from_server(out); },
          std::move(callback));
  }
 +void GroupManager::fetch_groups_page(int page, int size, bool count, bool role, GroupListCallback callback) {
@@ -631,45 +808,59 @@
 -    if (page_size < 1) invalid = failure(ErrorCode::invalid_argument, "Page size must be at least 1");
      return client_->impl_->value_operation<GroupPage>(std::move(invalid),
          [cursor = std::move(cursor), page_size](detail::Backend& b, GroupPage& out) {
-@@ -47,5 +52,5 @@
+             return b.fetch_public_groups_page(cursor, page_size, out);
+@@ -46,7 +51,7 @@
+         std::move(callback));
  }
  void GroupManager::create_group(GroupCreateOptions options, GroupCallback callback) {
 -    auto invalid = require_text(options.subject, "Group subject is required");
 +    Error invalid; // Core accepts an empty subject.
      return client_->impl_->value_operation<Group>(std::move(invalid),
          [options = std::move(options)](detail::Backend& b, Group& out) { return b.create_group(options, out); },
-@@ -81,5 +86,4 @@
+         std::move(callback));
+@@ -80,7 +85,6 @@
+ void GroupManager::add_group_members(std::string group_id, std::vector<std::string> members, std::string welcome_message,
                                  GroupCallback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
 -    if (!invalid) invalid = require_members(members);
      return client_->impl_->value_operation<Group>(std::move(invalid),
          [group_id = std::move(group_id), members = std::move(members), welcome_message = std::move(welcome_message)](
-@@ -99,5 +103,4 @@
+             detail::Backend& b, Group& out) { return b.add_group_members(group_id, members, welcome_message, out); },
+@@ -98,7 +102,6 @@
+                                  GroupCallback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
      if (!invalid) invalid = require_members(members);
 -    if (!invalid && duration_ms <= 0) invalid = failure(ErrorCode::invalid_argument, "Mute duration must be positive");
      return client_->impl_->value_operation<Group>(std::move(invalid),
          [group_id = std::move(group_id), members = std::move(members), duration_ms](detail::Backend& b, Group& out) {
-@@ -143,5 +146,5 @@
+             return b.mute_group_members(group_id, members, duration_ms, out);
+@@ -142,7 +145,7 @@
+ }
  void GroupManager::transfer_group_owner(std::string group_id, std::string username, GroupCallback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
 -    if (!invalid) invalid = require_text(username, "Username is required");
 +    // Keep group ID validation but leave validation of an empty owner to Core.
      return client_->impl_->value_operation<Group>(std::move(invalid),
          [group_id = std::move(group_id), username = std::move(username)](detail::Backend& b, Group& out) {
-@@ -151,5 +154,4 @@
+             return b.transfer_group_owner(group_id, username, out);
+@@ -150,7 +153,6 @@
+ }
  void GroupManager::change_group_subject(std::string group_id, std::string subject, GroupCallback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
 -    if (!invalid) invalid = require_text(subject, "Group subject is required");
      return client_->impl_->value_operation<Group>(std::move(invalid),
          [group_id = std::move(group_id), subject = std::move(subject)](detail::Backend& b, Group& out) {
-@@ -257,5 +259,4 @@
+             return b.change_group_subject(group_id, subject, out);
+@@ -256,7 +258,6 @@
+ void GroupManager::fetch_group_member_info(std::string group_id, std::string cursor, int page_size,
                                         GroupMemberInfoPageCallback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
 -    if (!invalid && page_size < 1) invalid = failure(ErrorCode::invalid_argument, "Member page size must be at least 1");
      return client_->impl_->value_operation<GroupMemberInfoPage>(std::move(invalid),
          [group_id = std::move(group_id), cursor = std::move(cursor), page_size](detail::Backend& b, GroupMemberInfoPage& out) {
-@@ -279,7 +280,4 @@
+             return b.fetch_group_member_info(group_id, cursor, page_size, out);
+@@ -278,9 +279,6 @@
+ void GroupManager::fetch_group_shared_files(std::string group_id, int page_num, int page_size,
                                         GroupSharedFileListCallback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
 -    if (!invalid && (page_num < 1 || page_size < 1)) {
@@ -677,22 +868,28 @@
 -    }
      return client_->impl_->value_operation<std::vector<GroupSharedFile>>(std::move(invalid),
          [group_id = std::move(group_id), page_num, page_size](detail::Backend& b, std::vector<GroupSharedFile>& out) {
-@@ -409,5 +407,5 @@
+             return b.fetch_group_shared_files(group_id, page_num, page_size, out);
+@@ -408,7 +406,7 @@
+                                       std::vector<std::string> attributes, GroupMemberAttributesCallback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
      if (!invalid) invalid = require_members(usernames);
 -    if (!invalid && attributes.empty()) invalid = failure(ErrorCode::invalid_argument, "At least one attribute is required");
 +    // Empty keys request all attributes, as for the single-member overload.
      return client_->impl_->value_operation<GroupMemberAttributes>(std::move(invalid),
          [group_id = std::move(group_id), usernames = std::move(usernames), attributes = std::move(attributes)](
-@@ -432,5 +430,4 @@
+             detail::Backend& b, GroupMemberAttributes& out) { return b.fetch_member_attributes(group_id, usernames, attributes, out); },
+@@ -431,7 +429,6 @@
+                                     std::map<std::string, std::string> attributes, Callback callback) {
      Error invalid = require_text(group_id, "Group ID is required");
      if (!invalid) invalid = require_text(username, "Username is required");
 -    if (!invalid && attributes.empty()) invalid = failure(ErrorCode::invalid_argument, "At least one attribute is required");
      return client_->impl_->queued_operation(true, std::move(invalid),
          [group_id = std::move(group_id), username = std::move(username), attributes = std::move(attributes)](
+             detail::Backend& b) { return b.set_member_attributes(group_id, username, attributes); },
 --- a/desktop/sdk/src/managers/presence_manager.cpp
 +++ b/desktop/sdk/src/managers/presence_manager.cpp
-@@ -36,7 +36,4 @@
+@@ -35,9 +35,6 @@
+ }
  void PresenceManager::fetch_subscribed_members(int page_num, int page_size, SubscribedMemberCallback callback) {
      Error invalid;
 -    if (page_num < 1 || page_size < 1) {
@@ -700,17 +897,21 @@
 -    }
      return client_->impl_->value_operation<std::vector<std::string>>(std::move(invalid),
          [page_num, page_size](detail::Backend& b, std::vector<std::string>& out) {
+             return b.fetch_subscribed_members(page_num, page_size, out);
 --- a/desktop/sdk/src/managers/reaction_manager.cpp
 +++ b/desktop/sdk/src/managers/reaction_manager.cpp
-@@ -48,5 +48,4 @@
+@@ -47,7 +47,6 @@
+                                     ReactionDetailCallback callback) {
      Error invalid = require_text(message_id, "Message ID is required");
      if (!invalid) invalid = require_text(reaction, "Reaction is required");
 -    if (!invalid && page_size < 1) invalid = failure(ErrorCode::invalid_argument, "Page size must be at least 1");
      return client_->impl_->value_operation<ReactionDetailPage>(std::move(invalid),
          [message_id = std::move(message_id), reaction = std::move(reaction), cursor = std::move(cursor),
+          page_size](detail::Backend& b, ReactionDetailPage& out) {
 --- a/desktop/sdk/src/managers/translation_manager.cpp
 +++ b/desktop/sdk/src/managers/translation_manager.cpp
-@@ -11,7 +11,6 @@
+@@ -10,9 +10,8 @@
+ void TranslationManager::translate_message(std::string message_id, std::vector<std::string> target_languages,
                                  TranslationMapCallback callback) {
      Error invalid = require_text(message_id, "Message ID is required");
 -    if (!invalid && target_languages.empty()) {
@@ -720,16 +921,18 @@
 +    // message and body, and skips the translation HTTP call for an empty list.
      return client_->impl_->value_operation<std::map<std::string, std::string>>(std::move(invalid),
          [message_id = std::move(message_id), target_languages = std::move(target_languages)](
+             detail::Backend& b, std::map<std::string, std::string>& out) {
 --- a/desktop/sdk/src/message_conversion.cpp
 +++ b/desktop/sdk/src/message_conversion.cpp
-@@ -50,5 +50,5 @@
+@@ -49,17 +49,17 @@
+     return {file.localPath(), file.remotePath(), file.displayName(), file.secretKey(),
              file.fileLength(), from_download(file.downloadStatus())};
  }
 -void to_file(const Attachment& file, EMFileMessageBody& target) {
 +void to_file(const Attachment& file, EMFileMessageBody& target, bool flutter_builder) {
      target.setLocalPath(file.local_path);
      target.setRemotePath(file.remote_url);
-@@ -56,9 +56,9 @@
+     if (!file.display_name.empty()) target.setDisplayName(file.display_name);
      target.setSecretKey(file.secret);
      target.setFileLength(file.file_size);
 -    if (!file.remote_url.empty()) target.setDownloadStatus(to_download(file.download_status));
@@ -744,7 +947,9 @@
 +    if (auto error = validate_message(message, sending)) return error;
      if (const auto* image = std::get_if<ImageBody>(&message.body)) {
          if ((image->big_local_path && image->big_local_path->find('\0') != std::string::npos)
-@@ -152,10 +152,10 @@
+             || image->big_remote_url.find('\0') != std::string::npos
+@@ -151,12 +151,12 @@
+             return result;
          } else if constexpr (std::is_same_v<T, ImageBody>) {
              auto result = std::make_shared<EMImageMessageBody>(body.file.local_path, body.thumbnail.local_path);
 -            to_file(body.file, *result);
@@ -757,7 +962,9 @@
 +            if (message.flutter_builder || !body.thumbnail.remote_url.empty())
                  result->setThumbnailDownloadStatus(to_download(body.thumbnail.download_status));
              result->setSize({body.size.width, body.size.height});
-@@ -176,10 +176,10 @@
+             result->setThumbnailSize({body.thumbnail_size.width, body.thumbnail_size.height});
+@@ -175,12 +175,12 @@
+             return result;
          } else if constexpr (std::is_same_v<T, VideoBody>) {
              auto result = std::make_shared<EMVideoMessageBody>(body.file.local_path, body.thumbnail.local_path);
 -            to_file(body.file, *result);
@@ -770,7 +977,9 @@
 +            if (message.flutter_builder || !body.thumbnail.remote_url.empty())
                  result->setThumbnailDownloadStatus(to_download(body.thumbnail.download_status));
              result->setSize({body.size.width, body.size.height});
-@@ -190,9 +190,9 @@
+             result->setDuration(body.duration_seconds);
+@@ -189,11 +189,11 @@
+             return std::make_shared<EMLocationMessageBody>(body.latitude, body.longitude, body.address, body.building_name);
          } else if constexpr (std::is_same_v<T, VoiceBody>) {
              auto result = std::make_shared<EMVoiceMessageBody>(body.file.local_path, body.duration_seconds);
 -            to_file(body.file, *result);
@@ -782,27 +991,34 @@
 +            to_file(body.file, *result, message.flutter_builder);
              return result;
          } else if constexpr (std::is_same_v<T, CommandBody>) {
-@@ -207,5 +207,5 @@
+             auto result = std::make_shared<EMCmdMessageBody>(body.action);
+@@ -206,7 +206,7 @@
+             return result;
          } else if constexpr (std::is_same_v<T, CombinedBody>) {
              auto result = std::make_shared<EMCombineMessageBody>(body.file.local_path);
 -            to_file(body.file, *result);
 +            to_file(body.file, *result, message.flutter_builder);
              result->setTitle(body.title);
              result->setSummary(body.summary);
-@@ -302,4 +302,5 @@
+             result->setCompatibleText(body.compatible_text);
+@@ -301,6 +301,8 @@
+     message->pinnedInfo(result.pinned, result.pinned_by, result.pinned_at_ms);
      if (const auto text = std::get_if<TextBody>(&result.body)) result.text = text->text;
      result.extension_json = from_extensions(message->ext());
 +    if (message->hasEnv()) result.webhook_environment = message->env();
++    result.is_thread = message->isThread();
      result.is_read = message->isRead();
      if (message->messageControl() != EMMessage::MESSAGE_CONTROL_UNSET) {
-@@ -358,5 +359,5 @@
+         result.conversation_update_enabled = message->isConversationUpdateEnabled();
+@@ -357,18 +359,23 @@
+ 
  Error to_core_message(const Message& message, const std::string& sender, easemob::EMMessagePtr& out) {
      out.reset();
 -    if (auto error = validate_conversion(message)) return error;
 +    if (auto error = validate_conversion(message, true)) return error;
      if (sender.empty() || sender.find('\0') != std::string::npos)
          return {ErrorCode::invalid_argument, 0, "An authenticated sender is required"};
-@@ -364,5 +365,8 @@
+     EMMessage::EMChatType type = EMMessage::SINGLE;
      if (message.chat_type == ChatType::group) type = EMMessage::GROUP;
      else if (message.chat_type == ChatType::chatroom) type = EMMessage::CHATROOM;
 -    auto result = EMMessage::createSendMessage(sender, message.to, to_body(message), type);
@@ -810,25 +1026,30 @@
 +    const auto& from = message.raw_sender_for_test.empty() ? sender : message.raw_sender_for_test;
 +    auto result = EMMessage::createSendMessage(from, message.to, to_body(message), type);
 +    if (message.flutter_builder) result->setStatus(EMMessage::DELIVERING);
++    if (message.is_thread) result->setIsThread(true);
      result->setIsNeedGroupAck(message.needs_group_ack);
      result->deliverOnlineOnly(message.online_only);
-@@ -370,4 +374,5 @@
+     result->setPriority(message.priority);
      to_controls(message, *result);
      result->setReceiverList(message.receiver_list);
 +    if (message.webhook_environment) result->setEnv(*message.webhook_environment);
      to_extensions(message.extension_json, *result);
      out = std::move(result);
-@@ -421,4 +426,5 @@
+     return {};
+@@ -420,6 +427,7 @@
+     result->setPriority(message.priority);
      to_controls(message, *result);
      result->setReceiverList(message.receiver_list);
 +    if (message.webhook_environment) result->setEnv(*message.webhook_environment);
      to_extensions(message.extension_json, *result);
      out = std::move(result);
+     return {};
 --- a/desktop/sdk/src/message_validation.cpp
 +++ b/desktop/sdk/src/message_validation.cpp
-@@ -75,7 +75,10 @@
+@@ -74,9 +74,12 @@
+ };
  } // namespace
-
+ 
 -Error validate_message(const Message& message) {
 +Error validate_message(const Message& message, bool sending) {
      const auto invalid = [](const char* description) { return Error{ErrorCode::invalid_argument, 0, description}; };
@@ -839,23 +1060,29 @@
 +        return invalid("Invalid sender or recipient");
      if (message.chat_type != ChatType::single && message.chat_type != ChatType::group
          && message.chat_type != ChatType::chatroom) return invalid("Invalid chat type");
-@@ -98,5 +101,5 @@
+     if (!strings_ok(message.receiver_list)) return invalid("Invalid recipient list");
+@@ -97,7 +100,7 @@
+         if constexpr (std::is_same_v<T, std::monostate>) {
              return present(message.text);
          } else if constexpr (std::is_same_v<T, TextBody>) {
 -            if (!present(body.text) || !strings_ok(body.target_languages)) return false;
 +            if (!string_ok(body.text) || (!sending && body.text.empty()) || !strings_ok(body.target_languages)) return false;
              for (const auto& item : body.translations)
                  if (!present(item.first) || !string_ok(item.second)) return false;
-@@ -129,5 +132,5 @@
+             return true;
+@@ -128,7 +131,7 @@
+                 && string_ok(body.compatible_text) && string_ok(body.common_folder)
                  && body.nested_level >= 1 && body.nested_level <= 10 && strings_ok(body.message_ids)
                  && (present(body.file.remote_url) ? present(body.file.local_path)
 -                    : (!body.message_ids.empty() && body.message_ids.size() <= 300));
 +                    : ((sending || !body.message_ids.empty()) && body.message_ids.size() <= 300));
          }
      }, message.body);
+     return valid ? Error{} : invalid("Invalid or missing message body fields");
 --- a/desktop/sdk/src/message_validation.h
 +++ b/desktop/sdk/src/message_validation.h
-@@ -5,4 +5,4 @@
+@@ -4,5 +4,5 @@
+ 
  namespace emclient::detail {
  // Pure value validation; does not access Core, files, or the network.
 -Error validate_message(const Message& message);

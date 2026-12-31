@@ -97,8 +97,13 @@ Message media_message(const fs::path& media, const std::string& type, const Json
 } // namespace
 
 Message outgoing(const Json& info, bool typed, const fs::path& media) {
+#ifdef IM_CPP_TEST_SUPPORT
+    if (info.value("direction", 0) != 0)
+        throw std::invalid_argument("unsupported message mode");
+#else
     if (info.value("isThread", false) || info.value("direction", 0) != 0)
         throw std::invalid_argument("unsupported message mode");
+#endif
     const auto& body = info.at(typed ? "payload" : "body");
     const auto recipient = typed ? str(body, "targetId") : str(info, "to");
     int kind = info.value("chatType", body.value("chatType", 0));
@@ -135,6 +140,7 @@ Message outgoing(const Json& info, bool typed, const fs::path& media) {
     }
 #ifdef IM_CPP_TEST_SUPPORT
     m.flutter_builder = typed;
+    m.is_thread = info.value("isThread", false);
     if (!typed) m.raw_sender_for_test = info.value("from", "");
     if (info.contains("webhookEnv") && !info.at("webhookEnv").is_null())
         m.webhook_environment = str(info, "webhookEnv");
@@ -219,6 +225,7 @@ Json message_json(const Message& msg, MessageForm form) {
     }
     if (!native || msg.online_only) out["deliverOnlineOnly"] = msg.online_only;
 #ifdef IM_CPP_TEST_SUPPORT
+    out["isThread"] = msg.is_thread;
     if (msg.webhook_environment) out["webhookEnv"] = *msg.webhook_environment;
 #endif
     if (!msg.receiver_list.empty()) out["receiverList"] = msg.receiver_list;

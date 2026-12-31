@@ -2,6 +2,7 @@
 #include "bridge.h"
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <future>
 #include <iostream>
 #include <mutex>
@@ -63,12 +64,34 @@ void Bridge::start(const Json& input) {
     config.auto_accept_friend_requests = false;
     const bool dns_tls = input.value("dnsTls", false);
     if (dns_tls && input.contains("endpoint")) throw std::invalid_argument("conflicting routes");
+    const std::string os_type = input.value("osType", "");
+    const bool enable_lz4 = input.value("enableLz4", true);
+    const bool request_deflate = input.value("requestDeflate", false);
 #ifdef IM_CPP_TEST_SUPPORT
     config.dns_tls = dns_tls;
+    if (!os_type.empty()) {
+        if (os_type == "ios") config.os_type = 0;
+        else if (os_type == "android") config.os_type = 1;
+        else if (os_type == "linux") config.os_type = 2;
+        else if (os_type == "macos" || os_type == "osx") config.os_type = 3;
+        else if (os_type == "windows" || os_type == "mswin") config.os_type = 4;
+        else if (os_type == "custom") config.os_type = 5;
+        else if (os_type == "harmony") config.os_type = 6;
+        else if (os_type == "other") config.os_type = 16;
+        else throw std::invalid_argument("osType");
+    }
+    if (!enable_lz4) ::setenv("EMCLIENT_QA_DISABLE_LZ4", "1", 1);
+    else ::unsetenv("EMCLIENT_QA_DISABLE_LZ4");
+    if (request_deflate) ::setenv("EMCLIENT_QA_REQUEST_DEFLATE", "1", 1);
+    else ::unsetenv("EMCLIENT_QA_REQUEST_DEFLATE");
 #else
     if (dns_tls) {
         write_frame({{"type", "startupError"}, {"code", -2000}, {"feature", "dnsTls"}});
         throw std::invalid_argument("DNS TLS needs the QA SDK");
+    }
+    if (!os_type.empty() || !enable_lz4 || request_deflate) {
+        write_frame({{"type", "startupError"}, {"code", -2000}, {"feature", "compressionQa"}});
+        throw std::invalid_argument("Compression QA options need the QA SDK");
     }
 #endif
     if (input.contains("endpoint")) {
@@ -110,6 +133,9 @@ void Bridge::start(const Json& input) {
                      {"syncContacts", sync_contacts}, {"dnsTls", dns_tls}};
 #ifdef IM_CPP_TEST_SUPPORT
     initialized["testSupport"] = true;
+    initialized["osType"] = os_type.empty() ? "linux" : os_type;
+    initialized["enableLz4"] = enable_lz4;
+    initialized["requestDeflate"] = request_deflate;
 #endif
     write_frame(initialized);
 }

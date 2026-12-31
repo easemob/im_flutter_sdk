@@ -3089,3 +3089,117 @@
 - 登录前离线等待：无公共离线重登；直接登录例外见上节。
 - 业务命令：`fetchUserInfoByIdWithType`, `updateOwnUserInfo`。
 - 等待：`'step.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r1_r5_r7_r19_single_chat_threshold_and_large_payload_ack`
+
+- 登录前离线等待：无公共离线重登；复用会话登录。
+- 业务命令：`sendMessage`, `ackMessageRead`。
+- 等待：事件等待与短观察窗口。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r3_r5_r19_group_broadcast_small_large_and_notification`
+
+- 登录前离线等待：无公共离线重登；复用会话登录。
+- 业务命令：`createGroup`, `sendMessage`, `updateGroupAnnouncement`, `getGroupAnnouncementFromServer`, `destroyGroup`。
+- 等待：`'step.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r3_r19_chatroom_broadcast_small_and_large_payload`
+
+- 登录前离线等待：无公共离线重登；复用会话登录。
+- 业务命令：`joinChatRoom`, `sendMessage`, `leaveChatRoom`。
+- 等待：`'step.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r4_offline_sync_roaming_and_logout_large_payloads`
+
+- 登录前离线等待：用例内显式 `logout`/`login` 并使用 `'settle.offline'`。
+- 业务命令：`logout`, `sendMessage`, `login`, `startCallback`, `fetchHistoryMessagesByOptions`。
+- 等待：`'settle.offline'`, `'poll.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r16_reconnect_replays_offline_messages_exactly_once`
+
+- 登录前离线等待：用例内显式 `logout`/`login` 并使用 `'settle.offline'`。
+- 业务命令：`logout`, `sendMessage`, `login`, `startCallback`。
+- 等待：`'settle.offline'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_b2_group_message_recall_member_receives_callback_rounds`
+
+- 登录前离线等待：无公共离线重登；复用会话登录。
+- 业务命令：`createGroup`, `sendMessage`, `createChatThread`, `joinChatThread`, `recallMessage`, `destroyGroup`。
+- 等待：`'step.interval'`, `'settle.parent_message'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_b3_group_messages_arrive_in_send_order_exactly_once`
+
+- 登录前离线等待：无公共离线重登；复用会话登录。
+- 业务命令：`createGroup`, `sendMessage`, `destroyGroup`。
+- 等待：`'step.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_b4_logged_out_session_receives_no_group_push_until_relogin`
+
+- 登录前离线等待：用例内显式 `logout`/`login` 并使用 `'settle.offline'`。
+- 业务命令：`createGroup`, `logout`, `sendMessage`, `login`, `startCallback`, `destroyGroup`。
+- 等待：`'step.interval'`, `'settle.offline'`, `'observe.no_event'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r1_r2_qa_android_ios_nolz4_tcp_and_ws_large_payload`
+
+- 登录前离线等待：独立 QA SDK 子进程登录临时用户，无公共离线重登。
+- 业务命令：`login`, `startCallback`, `sendMessage`, `logout`。
+- 等待：事件等待与短观察窗口。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r5_r19_qa_android_lz4_tcp_and_ws`
+
+- 登录前离线等待：独立 QA SDK 子进程登录临时用户，无公共离线重登。
+- 业务命令：`login`, `startCallback`, `sendMessage`, `logout`。
+- 等待：事件等待。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r6_r20_qa_websocket_deflate_and_no_deflate`
+
+- 登录前离线等待：独立 QA SDK 子进程登录临时用户，无公共离线重登。
+- 业务命令：`login`, `startCallback`, `sendMessage`, `logout`。
+- 等待：事件等待。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r7_qa_non_listed_os_nolz4_receives_cleanly`
+
+- 登录前离线等待：独立 QA SDK 子进程登录临时用户，无公共离线重登。
+- 业务命令：`login`, `startCallback`, `sendMessage`, `logout`。
+- 等待：事件等待。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r3_r3b_qa_mixed_tier_group_broadcast`
+
+- 登录前离线等待：两个独立 QA SDK 子进程登录临时用户，与会话进程共处同一群组。
+- 业务命令：`createGroup`, `login`, `startCallback`, `sendMessage`, `destroyGroup`, `logout`。
+- 等待：`'step.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r3b_qa_mixed_tier_chatroom_broadcast`
+
+- 登录前离线等待：两个独立 QA SDK 子进程登录临时用户，与会话进程共处同一聊天室。
+- 业务命令：`joinChatRoom`, `login`, `startCallback`, `sendMessage`, `leaveChatRoom`, `logout`。
+- 等待：`'step.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r8_imm_chain_disabled_false_android_nolz4`
+
+- 登录前离线等待：经 IMM 写入 `compress_chain_enabled=false` 后启动独立 QA SDK 子进程。
+- 业务命令：`login`, `startCallback`, `sendMessage`, `logout`。
+- 等待：事件等待。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r10_imm_non_boolean_chain_config_does_not_break_login`
+
+- 登录前离线等待：经 IMM 写入非布尔字符串后启动独立 QA SDK 子进程。
+- 业务命令：`login`, `startCallback`, `sendMessage`, `logout`。
+- 等待：事件等待。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r15_imm_toggle_chain_keeps_existing_connection_and_new_connects`
+
+- 登录前离线等待：存量 QA SDK 连接在线后经 IMM 切换 `compress_chain_enabled=true` 再起新连接。
+- 业务命令：`login`, `startCallback`, `sendMessage`, `logout`。
+- 等待：事件等待。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_r21_imm_compress_direction_lz4_and_nolz4_group_delivery`
+
+- 登录前离线等待：经 IMM 切换 `compress_direction` 后启动 LZ4 与 noLZ4 两个独立 QA SDK 子进程。
+- 业务命令：`createGroup`, `login`, `startCallback`, `sendMessage`, `destroyGroup`, `logout`。
+- 等待：`'step.interval'`。
+
+### `tests/chat/test_gateway_compression_chain_real_sdk.py::test_b4_qa_same_user_dual_process_kick_stops_old_push`
+
+- 登录前离线等待：同一临时账号在两个 QA SDK 子进程登录并通过 `kickAllDevices` 踢掉旧连接。
+- 业务命令：`createGroup`, `login`, `startCallback`, `kickAllDevices`, `sendMessage`, `destroyGroup`, `logout`。
+- 等待：`'step.interval'`, `'settle.offline'`, `'observe.no_event'`。

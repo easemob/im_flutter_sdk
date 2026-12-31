@@ -1,0 +1,58 @@
+--- a/src/emsessionmanager.cpp
++++ b/src/emsessionmanager.cpp
+@@ -10,6 +10,7 @@
+  * from EaseMob Technologies.
+  */
+ #include <cstdint>
++#include <cstdlib>
+ #include <functional>
+ #include <memory>
+ #include <string>
+@@ -156,7 +157,9 @@
+         mChatClient->provision().setDeviceReason(reason);
+     }
+ 
+-    if (mChatClient->getCompressionFailCount() > 0 || mChatClient->getDecompressionFailCount() > 0) {
++    const char* qa_disable_lz4 = std::getenv("EMCLIENT_QA_DISABLE_LZ4");
++    if ((qa_disable_lz4 && qa_disable_lz4[0] == '1') ||
++        mChatClient->getCompressionFailCount() > 0 || mChatClient->getDecompressionFailCount() > 0) {
+         mChatClient->provision().setProtocolCompressType({});
+     } else {
+         mChatClient->provision().setProtocolCompressType({protocol::Provision::COMPRESS_LZ4});
+--- a/src/emwebsocketchattransport.cpp
++++ b/src/emwebsocketchattransport.cpp
+@@ -10,6 +10,7 @@
+ #include "utils/emlog.h"
+ #include "utils/emutils.h"
+ #include <arpa/inet.h>
++#include <cstdlib>
+ #include <fstream>
+ 
+ namespace easemob {
+@@ -200,6 +201,11 @@
+         { "permessage-deflate", lws_extension_callback_pm_deflate, "permessage-deflate" },
+         { NULL, NULL, NULL }
+     };
++    const char* qa_req_deflate = std::getenv("EMCLIENT_QA_REQUEST_DEFLATE");
++    if (qa_req_deflate && qa_req_deflate[0] == '1') {
++        info.extensions = exts;
++        EMLog::getInstance().getLogStream() << "[Chat Websocket] QA permessage-deflate enabled";
++    }
+ 
+     if (mEncrypt) {
+         info.options |= LWS_SERVER_OPTION_DO_SSL_GLOBAL_INIT;
+--- a/protocol/protocolparser.cpp
++++ b/protocol/protocolparser.cpp
+@@ -178,6 +178,12 @@
+             {
+                 payload = sync.payload();
+             }
++            mLogInstance.err(LogAreaClassParser, "QA_MSYNC_RX: cmd=" + std::to_string((int)sync.command())
++                + " field4=" + std::to_string(sync.compressAlgorithm())
++                + " lz4=" + std::string(mLz4Decoder != nullptr ? "1" : "0")
++                + " wire_len=" + std::to_string(sync.payload().size())
++                + " raw_len=" + std::to_string(payload.size())
++                + " trace_id=" + std::to_string(sync.traceId()));
+             
+             if (cryptohandler != nullptr && sync.command() != MSync::PROVISION) {
+                 decPayload = cryptohandler->symmetricGCMDecrypt(payload, sync.tag(), sync.iv());
